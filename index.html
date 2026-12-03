@@ -74,13 +74,12 @@ input[type=file] { display:none; }
 
 /* ---------- PRINT ---------- */
 @media print {
-  @page { size:A4 landscape; margin:7mm; }
+  @page { size:A4 landscape; margin:0; }
   body { background:#fff; font-size:12pt; }
   header, main, footer.fx, .modal, #busy { display:none !important; }
   #printArea { display:block; }
-  .pp { page-break-after:always; position:relative; }
+  .pp { page-break-after:always; break-after:page; position:relative; height:209mm; padding:7mm 9mm 5mm; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden; }
   .pp:last-child { page-break-after:auto; }
-  .issued { position:fixed; bottom:0; left:0; right:0; text-align:center; font-size:11.5pt; color:#8a8a8a; }
 }
 .pp { font-family:'TA',serif; color:#000; }
 .ph { display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:2mm; margin-bottom:2mm; }
@@ -117,7 +116,11 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
 .dist div span { position:absolute; top:-6mm; width:100%; text-align:center; font-size:13pt; }
 .dl { display:flex; gap:3mm; padding:0 2mm; font-size:11pt; } .dl div { flex:1; text-align:center; }
 .nt { font-size:10.5pt; color:#444; }
-.issued { text-align:center; font-size:11.5pt; color:#8a8a8a; }
+.pfoot { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:6mm; border-top:1px solid #999; padding-top:1.5mm; font-size:12pt; }
+.pfoot .is { color:#555; } .pfoot .pr { font-weight:bold; font-size:13.5pt; color:#000; white-space:nowrap; }
+.klg { display:flex; flex-wrap:wrap; justify-content:center; gap:1.5mm 6mm; border:1.5px solid #000; border-radius:4px; padding:1.5mm 3mm; margin:1.5mm 0 2mm; font-size:12.5pt; font-weight:bold; color:#000; }
+.klg span { display:inline-flex; align-items:center; gap:1.5mm; } .klg i { width:4.2mm; height:4.2mm; border-radius:50%; display:inline-block; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.klg b { font-size:13pt; }
 .cg3 { display:flex; gap:3mm; margin-top:2mm; } .cg2 { display:flex; gap:3mm; margin-top:3mm; }
 .cc { flex:1; border:1.5px solid #000; border-radius:6px; padding:2mm 3mm; break-inside:avoid; }
 .cc h3 { margin:0 0 1.5mm; font-size:14pt; border-bottom:1px solid #ccc; padding-bottom:1mm; }
@@ -553,14 +556,19 @@ function pageHead(title){
   <div class="c"><div class="t">${title}</div><div style="margin-top:1mm">اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات – الأول المتوسط</div></div>
   <div class="l">الفصل: ${esc(cls().name)}<br>عدد الأوراق: ${ARD(cls().items.length)}</div></div>`;
 }
-function doPrint(html){ const pa=document.getElementById('printArea'); pa.innerHTML=`<div class="issued">${ISSUED}</div>`+html; setTimeout(()=>window.print(),300); }
+const PRINCIPAL='مدير المدرسة / أ. طلال العوفي';
+function doPrint(html){ const pa=document.getElementById('printArea'); pa.innerHTML=html;
+  pa.querySelectorAll('.pp').forEach(p=>p.insertAdjacentHTML('beforeend',`<div class="pfoot"><span class="is">${ISSUED}</span><span class="pr">${PRINCIPAL}</span></div>`));
+  setTimeout(()=>window.print(),300); }
 function printKashf(){
   const it=cls().items; if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
   const head='<tr><th style="width:8mm">م</th><th style="width:62mm">اسم الطالب</th><th style="width:22mm">الصف</th><th style="width:12mm">النموذج</th>'+[...Array(16)].map((_,i)=>`<th>${ARD(i+1)}</th>`).join('')+'<th style="width:14mm">الدرجة<br>من ١٦</th><th style="width:14mm">المقالي<br>من ٤</th><th style="width:14mm">المجموع<br>من ٢٠</th></tr>';
   const srt=S.sort||'scan'; const ord=[...it]; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>(total(b)??score(b))-(total(a)??score(a))); else if(srt==='model') ord.sort((a,b)=>a.model-b.model);
   const rows=ord.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm">${x.sid?`<b style="font-size:12.5pt">${esc(x.sid)}</b>`:`<img src="${x.nameImg}">`}</td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
-    x.ans.map((a,q)=>{ const fc=FLAGC[(x.flags||[])[q]]; const tr=fc?`<b class="ktri" style="color:${fc[0]}">▲</b>`:''; return a<0?`<td class="gr">–${tr}</td>`:(a===ks[q].k?`<td class="ok">✓${tr}</td>`:`<td class="w">${AL[a]}${tr}</td>`); }).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; }).join('');
-  doPrint(`<div class="pp">${pageHead('كشف درجات الاختبار')}<div class="gt">✓ صحيح – الحرف بالأحمر: ما ظلّله الطالب خطأً – (–) بالرمادي: بلا إجابة – ▲ برتقالي: دائرتان، سماوي: تظليل خفيف، بنفسجي: على الحافة، رمادي: غير مظلل (لم يُراجَع)</div><table class="k"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`);
+    x.ans.map((a,q)=>{ const fc=FLAGC[(x.flags||[])[q]]; const tr=fc?`<b class="ktri" style="color:${fc[0]}">▲</b>`:''; return a<0?`<td class="gr">–${tr}</td>`:(a===ks[q].k?`<td class="ok">✓${tr}</td>`:`<td class="w">${AL[a]}${tr}</td>`); }).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; });
+  const lg=`<div class="klg"><span><i style="background:#2e7d32"></i>✓ إجابة صحيحة</span><span><i style="background:#f8d0d0;border:1px solid #c62828"></i>الحرف الأحمر: ما ظلّله الطالب خطأً</span><span><i style="background:#e6e6e6;border:1px solid #888"></i>– بلا إجابة</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[2]}</span>`).join('')}<span style="font-weight:normal">(المثلث: سؤال لم يُراجَع)</span></div>`;
+  const per=17, chunks=[]; for(let i=0;i<rows.length;i+=per) chunks.push(rows.slice(i,i+per));
+  doPrint(chunks.map((ch,pi)=>`<div class="pp">${pageHead('كشف درجات الاختبار'+(chunks.length>1?' ('+ARD(pi+1)+'/'+ARD(chunks.length)+')':''))}${lg}<table class="k"><thead>${head}</thead><tbody>${ch.join('')}</tbody></table></div>`).join(''));
 }
 function itemStats(items, m){
   const grp=items.filter(x=>x.model===m); if(!grp.length) return null;
