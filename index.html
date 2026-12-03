@@ -46,6 +46,12 @@ button, .btn { font-family:inherit; font-size:16px; border:none; border-radius:1
 .q.ok button.on { background:var(--g2); border-color:var(--g2); }
 .q.bad button.on { background:var(--red); border-color:var(--red); }
 .q.flag { outline:2px dashed var(--amb); border-radius:8px; }
+.chip { margin-inline-start:auto; border:1.5px solid; border-radius:14px; padding:4px 8px; font-size:13px; font-weight:bold; white-space:nowrap; cursor:pointer; background:#fff; }
+.tri { width:22px; text-align:center; font-size:20px; cursor:pointer; line-height:1; }
+.tri small { font-size:11px; display:block; color:#333; }
+.list .tri { width:auto; }
+.q.none .qn { color:#9e9e9e; } .q.none { background:#f1f1f1; border-radius:8px; }
+.leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin:6px 0; } .leg i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-inline-end:4px; vertical-align:middle; } .leg b { margin-inline-end:3px; }
 .q .key { font-size:13px; color:var(--g2); width:22px; }
 @media (max-width:560px){ .ans { grid-template-columns:1fr; } .q { justify-content:flex-start; gap:8px; } .q button { width:40px; height:40px; } }
 .warn { background:#fff4dc; color:#7a5200; padding:8px; border-radius:8px; margin:6px 0; font-size:15px; }
@@ -54,7 +60,7 @@ button, .btn { font-family:inherit; font-size:16px; border:none; border-radius:1
 .mbtn button.on { background:var(--g2); color:#fff; }
 canvas.dbg { width:100%; border-radius:8px; border:1px solid #ccc; }
 footer.fx { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #ddd; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); display:flex; gap:8px; z-index:30; }
-footer.fx label, footer.fx button { flex:1; }
+footer.fx label, footer.fx button { flex:1; min-width:0 !important; font-size:15px; padding:14px 4px; white-space:nowrap; }
 input[type=file] { display:none; }
 #printArea { display:none; }
 #live { position:fixed; inset:0; background:#000; z-index:35; display:none; }
@@ -90,6 +96,7 @@ table.k th { background:#d9d9d9; -webkit-print-color-adjust:exact; print-color-a
 table.k td.nm img { height:5.6mm; max-width:100%; display:block; margin:0 auto; }
 table.k td.w { background:#f8d0d0; color:#b00000; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 table.k td.ok { color:#2e7d32; }
+table.k td.gr { background:#e6e6e6; color:#777; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .ktri { font-size:8pt; vertical-align:super; margin-inline-start:1px; }
 table.k td.sc { font-weight:bold; font-size:13pt; background:#eef6ee; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 table.k tr { page-break-inside:avoid; }
 .cards { display:flex; gap:3mm; }
@@ -195,7 +202,7 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
   <div class="row" style="margin-top:6px"><span class="muted">الصف:</span><img id="rvCls" class="crop" style="width:40%"></div>
   <div class="row" style="margin-top:8px"><b>النموذج:</b><div class="mbtn" id="rvModel"></div></div>
   <div class="row" style="margin-top:8px;justify-content:space-between"><b>الإجابات</b><span>الدرجة: <b id="rvScore" style="font-size:22px"></b> / ١٦</span></div>
-  <div class="ans" id="rvAns"></div>
+  <div id="rvLeg"></div><div class="ans" id="rvAns"></div>
   <div class="row" style="margin-top:10px"><b>درجة المقالي:</b><select id="rvEss"></select><span class="muted">اختياري — من ٤</span></div>
   <details style="margin-top:8px"><summary class="muted">صورة جدول التظليل كما قرأه البرنامج</summary><canvas id="rvDbg" class="dbg"></canvas></details>
   <div class="row" style="margin-top:12px"><button class="btn p big" onclick="saveReview()">✔ حفظ</button><button class="btn big" onclick="skipReview()">تجاهل الورقة</button></div>
@@ -219,6 +226,13 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
   <div class="muted">الصق الأسماء من نور أو اكتبها، اسمًا في كل سطر. ستظهر للاختيار عند حفظ كل ورقة.</div>
   <textarea id="rosterT" style="width:100%;height:50vh;font-family:inherit;font-size:17px;margin-top:8px;border:1px solid #bbb;border-radius:10px;padding:8px" dir="rtl"></textarea>
   <div class="row" style="margin-top:8px"><button class="btn p big" onclick="saveRoster()">حفظ</button><button class="btn big" onclick="document.getElementById('rosterM').style.display='none'">إلغاء</button></div>
+</div></div>
+<div class="modal" id="fixM" style="z-index:45"><div class="box" style="margin-top:30vh">
+  <div id="fxT" style="font-size:18px;font-weight:bold"></div>
+  <img id="fxImg" class="crop" style="margin:8px 0">
+  <div class="muted">اختر ما ظلّله الطالب فعلًا:</div>
+  <div class="q" id="fxB" style="margin:8px 0;justify-content:center"></div>
+  <div class="row" style="justify-content:space-between"><span class="muted" id="fxK"></span><button class="btn" onclick="document.getElementById('fixM').style.display='none'">إغلاق</button></div>
 </div></div>
 <div id="printArea"></div>
 
@@ -261,7 +275,7 @@ function renderList(){
   document.getElementById('hint').textContent = it.length ? 'المس الورقة لتعديلها' : '';
   document.getElementById('list').innerHTML = it.length ? it.map((x,i)=>`<div class="it" onclick="openItem(${i})">
     <span class="n">${ARD(i+1)}</span>${x.sid?`<span style="flex:1;font-weight:bold">${esc(x.sid)}</span>`:`<img src="${x.nameImg}">`}<span class="dots">${DOTS(x.model)}</span>
-    ${x.flag?'<span class="badge">مراجعة</span>':''}<span class="sc">${ARD(score(x))}${x.essay!=null&&x.essay!==''?`<small style="font-size:12px;display:block;color:#666">${ARD(total(x))}/٢٠</small>`:''}</span></div>`).join('')
+    ${(x.flags||[]).some(f=>FLAGC[f])?`<span class="tri" onclick="openItemFix(${i},event)" style="color:${FLAGC[(x.flags||[]).find(f=>FLAGC[f])][0]}">▲<small>${ARD((x.flags||[]).filter(f=>FLAGC[f]).length)}</small></span>`:''}<span class="sc">${ARD(score(x))}${x.essay!=null&&x.essay!==''?`<small style="font-size:12px;display:block;color:#666">${ARD(total(x))}/٢٠</small>`:''}</span></div>`).join('')
     : '<div class="muted" style="padding:10px">لا توجد أوراق بعد. اضغط «تصوير ورقة» في الأسفل.</div>';
 }
 function renderAll(){ renderTop(); renderList(); }
@@ -403,8 +417,8 @@ async function analyze(canvas, qrOverride, opt={}){
   out.H=Hm; out.fdFound=fdFound; out.qrOk=!!qr;
 
   // bubbles
-  const dark=[]; const rad=LY.bbr*0.58;
-  for (let q=0;q<16;q++){ const row=[]; for(let k=0;k<4;k++){ const c=LY.bb[q*4+k];
+  const dark=[], ring=[]; const rad=LY.bbr*0.58;
+  for (let q=0;q<16;q++){ const row=[], ringRow=[]; for(let k=0;k<4;k++){ const c=LY.bb[q*4+k];
       const p=ap(Hm,c); const sc=Math.hypot(...ap(Hm,[c[0]+1,c[1]]).map((v,i)=>v-p[i])); const r=Math.max(1.5,rad*sc);
       let s=0,n=0; for(let y=Math.floor(p[1]-r);y<=p[1]+r;y++) for(let x=Math.floor(p[0]-r);x<=p[0]+r;x++){ if(x<0||y<0||x>=W||y>=H) continue; if((x-p[0])**2+(y-p[1])**2>r*r) continue; s+=g[y*W+x]; n++; }
       // local paper brightness: 85th percentile around the bubble (handles shadows)
@@ -412,31 +426,40 @@ async function analyze(canvas, qrOverride, opt={}){
       for(let y=Math.floor(p[1]-R2);y<=p[1]+R2;y+=2) for(let x=Math.floor(p[0]-R2);x<=p[0]+R2;x+=2){ if(x<0||y<0||x>=W||y>=H) continue; hist[g[y*W+x]]++; m++; }
       let acc=0, bg=255; for(let v=255;v>=0;v--){ acc+=hist[v]; if(acc>=m*0.15){ bg=v; break; } }
       const mean=n? s/n : 255; const v=Math.max(0,(bg-mean))/Math.max(60,bg)*255;
+      // ink outside the circle: fraction of dark pixels in a ring just outside the printed outline
+      const Rb=LY.bbr*sc, r0=Rb*1.15, r1=Rb*1.45; let rn=0, rd=0;
+      for(let y=Math.floor(p[1]-r1);y<=p[1]+r1;y++) for(let x=Math.floor(p[0]-r1);x<=p[0]+r1;x++){ if(x<0||y<0||x>=W||y>=H) continue; const d2=(x-p[0])**2+(y-p[1])**2; if(d2<r0*r0||d2>r1*r1) continue; rn++; if(g[y*W+x]<bg*0.6) rd++; }
+      ringRow.push(rn? rd/rn*100 : 0);
       row.push(v); }
-    dark.push(row); }
+    dark.push(row); ring.push(ringRow); }
   // per-column baseline (25th percentile) and paper brightness normalisation
   const allv=dark.flat().sort((a,b)=>a-b), gP=allv[Math.floor(allv.length*0.25)];
   const base=[0,1,2,3].map(k=>{ const v=dark.map(r=>r[k]).sort((a,b)=>a-b); return Math.min(v[3], gP+15); });
+  const rbase=[0,1,2,3].map(k=>ring.map(r=>r[k]).sort((a,b)=>a-b)[3]);
   const TH=S.sens, ans=[], flags=[];
   for (let q=0;q<16;q++){ const sc=dark[q].map((v,k)=>v-base[k]); const o=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);
     const s1=sc[o[0]], s2=sc[o[1]];
-    if (s1<TH) { ans.push(-1); flags.push(s1>TH*0.6?'faint':'blank'); }
+    const edge=Math.max(...ring[q].map((v,k)=>v-rbase[k]))>=12;
+    if (s1<TH) { ans.push(-1); flags.push(edge?'edge':(s1>TH*0.6?'faint':'blank')); }
     else if (s2>=TH && s2>s1*0.6) { ans.push(o[0]); flags.push('multi'); }
+    else if (edge) { ans.push(o[0]); flags.push('edge'); }
     else { ans.push(o[0]); flags.push(s1<TH*1.4?'faint':''); }
   }
   out.ans=ans; out.flags=flags; out.dark=dark;
-  if (flags.some(f=>f==='multi')) { out.flag=true; out.msgs.push(['warn','يوجد سؤال ظُلّل فيه أكثر من خيار (محدد بإطار برتقالي).']); }
-  if (flags.some(f=>f==='faint')) { out.flag=true; out.msgs.push(['warn','بعض التظليل خفيف؛ تأكد من الأسئلة المحددة بإطار برتقالي.']); }
-  const nb=ans.filter(a=>a<0).length; if(nb) out.msgs.push(['warn',`${ARD(nb)} سؤال بدون إجابة.`]);
+  const nf=flags.filter(f=>FLAGC[f]).length; if(nf){ out.flag=true; out.msgs.push(['warn',`${ARD(nf)} سؤال يحتاج تأكيدًا (المثلث الملون بجانبه). المس المثلث للتعديل.`]); }
 
   if (opt.light) return out;
   // crops
   out.nameImg = warpCrop(canvas,img,W,H,Hm,LY.name,6,1.7);
   out.clsImg = warpCrop(canvas,img,W,H,Hm,LY.cls,6,1.7);
   out.dbg = warpDebug(img,W,H,Hm,ans,flags);
+  out.rowImgs={}; flags.forEach((f,q)=>{ if(FLAGC[f]) out.rowImgs[q]=rowCrop(canvas,img,W,H,Hm,q); });
   return out;
 }
 
+const FLAGC={multi:['#f47230','دائرتان مظللتان','دائرتان'], faint:['#00b4d8','تظليل خفيف','خفيف'], edge:['#7b2cbf','على الحافة أو خارج الدائرة','على الحافة'], blank:['#8a8a8a','غير مظلل','غير مظلل']};
+function rowCrop(canvas,img,W,H,Hm,q){ const xs=[0,1,2,3].map(k=>LY.bb[q*4+k][0]), y=LY.bb[q*4][1], r=LY.bbr; const x0=Math.min(...xs)-r*2, x1=Math.max(...xs)+r*4.2;
+  return warpCrop(canvas,img,W,H,Hm,[x0,y-r*1.7,x1-x0,r*3.4],0,3); }
 function warpCrop(canvas,img,W,H,Hm,rect,pad,scale){
   const [x,y,w,h]=rect; const X=x-pad,Y=y-pad,ww=w+2*pad,hh=h+2*pad;
   const cw=Math.round(ww*scale), ch=Math.round(hh*scale);
@@ -452,7 +475,7 @@ function warpDebug(img,W,H,Hm,ans,flags){
   for(let v=0;v<c.height;v++) for(let u=0;u<c.width;u++){ const p=ap(Hm,[X+u/sc,Y+v/sc]); const sx=Math.round(p[0]), sy=Math.round(p[1]); const j=(v*c.width+u)*4; if(sx<0||sy<0||sx>=W||sy>=H){o.data[j]=o.data[j+1]=o.data[j+2]=255;} else {const i=(sy*W+sx)*4;o.data[j]=d[i];o.data[j+1]=d[i+1];o.data[j+2]=d[i+2];} o.data[j+3]=255; }
   cx.putImageData(o,0,0); cx.lineWidth=3;
   for(let q=0;q<16;q++) for(let k=0;k<4;k++){ const p=LY.bb[q*4+k]; const sel=ans[q]===k; if(!sel && flags[q]!=='multi') continue;
-    cx.strokeStyle = flags[q]==='multi'||flags[q]==='faint' ? '#e09a00' : '#1aa34a'; if(!sel) continue;
+    cx.strokeStyle = FLAGC[flags[q]] ? FLAGC[flags[q]][0] : '#1aa34a'; if(!sel) continue;
     cx.beginPath(); cx.arc((p[0]-X)*sc,(p[1]-Y)*sc,LY.bbr*sc*1.15,0,7); cx.stroke(); }
   return c;
 }
@@ -491,25 +514,37 @@ function showReview(r, idx){
 function drawReview(){
   const r=curRev; const ks=DATA.models[r.model];
   document.getElementById('rvModel').innerHTML=[0,1,2,3].map(m=>`<button class="${m===r.model?'on':''}" onclick="curRev.model=${m};drawReview()">${DOTS(m)}</button>`).join('');
-  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=a===ks[q].k; const f=r.flags&&r.flags[q];
-    return `<div class="q ${ok?'ok':'bad'} ${f==='multi'||f==='faint'?'flag':''}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${ok?'✓':AL[ks[q].k]}</span></div>`; }).join('');
+  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=a===ks[q].k; const f=r.flags&&r.flags[q]; const fc=FLAGC[f];
+    return `<div class="q ${a<0?'none':(ok?'ok':'bad')}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${a<0?'—':(ok?'✓':AL[ks[q].k])}</span>${fc?`<span class="chip" style="color:${fc[0]};border-color:${fc[0]}" onclick="openFix(${q})">▲ ${fc[2]}</span>`:''}</div>`; }).join('');
+  document.getElementById('rvLeg').innerHTML=legendHTML();
   document.getElementById('rvScore').textContent=ARD(r.ans.reduce((s,a,q)=>s+(a===ks[q].k?1:0),0));
 }
+function keepImgs(r){ const o={}; (r.flags||[]).forEach((f,q)=>{ if(FLAGC[f]&&r.rowImgs&&r.rowImgs[q]) o[q]=r.rowImgs[q]; }); return o; }
+function legendHTML(){ return `<div class="leg"><span><i style="background:#2e7d32"></i>صحيح</span><span><i style="background:#c62828"></i>خطأ</span><span><i style="background:#9e9e9e"></i>غير مظلل</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[1]}</span>`).join('')}</div>`; }
+function openFix(q){ const r=curRev; const f=r.flags[q], fc=FLAGC[f]||['#666','مراجعة']; const ks=DATA.models[r.model];
+  document.getElementById('fxT').innerHTML=`<b style="color:${fc[0]}">▲</b> السؤال ${ARD(q+1)} – ${fc[1]}`;
+  const im=r.rowImgs&&r.rowImgs[q]; document.getElementById('fxImg').style.display=im?'block':'none'; if(im) document.getElementById('fxImg').src=im;
+  document.getElementById('fxB').innerHTML=[0,1,2,3].map(k=>`<button class="${r.ans[q]===k?'on':''}" onclick="fixSet(${q},${k})">${AL[k]}</button>`).join('')+`<button class="${r.ans[q]<0?'on':''}" style="width:auto;padding:0 12px;border-radius:20px" onclick="fixSet(${q},-1)">بلا إجابة</button>`;
+  document.getElementById('fxK').textContent='الإجابة الصحيحة: '+AL[ks[q].k];
+  document.getElementById('fixM').style.display='block'; }
+function fixSet(q,k){ curRev.ans[q]=k; curRev.flags[q]=''; document.getElementById('fixM').style.display='none'; drawReview(); }
 function setAns(q,k){ curRev.ans[q] = curRev.ans[q]===k ? -1 : k; if(curRev.flags) curRev.flags[q]=''; drawReview(); }
 function saveReview(){
-  const r=curRev; const ev=document.getElementById('rvEss').value; const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev};
+  const r=curRev; const ev=document.getElementById('rvEss').value; const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), rowImgs:keepImgs(r)};
+  rec.flag=rec.flags.some(Boolean);
   if (editIdx>=0) cls().items[editIdx]=Object.assign(cls().items[editIdx],rec); else cls().items.push(rec);
   if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
   save(); closeReview();
 }
 function skipReview(){ closeReview(); }
 function closeReview(){ document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; } }
+function openItemFix(i,ev){ if(ev) ev.stopPropagation(); const x=cls().items[i]; showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); const q=(x.flags||[]).findIndex(f=>FLAGC[f]); if(q>=0) openFix(q); }
 function openItem(i){
   const x=cls().items[i];
   const act=prompt('الورقة رقم '+(i+1)+': اكتب 1 للتعديل، أو 2 للحذف','1');
   if(act==='2'){ if(confirm('حذف هذه الورقة؟')){ cls().items.splice(i,1); save(); renderAll(); } return; }
   if(act!=='1') return;
-  showReview({model:x.model, ans:x.ans.slice(), flags:Array(16).fill(''), nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i);
+  showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i);
 }
 
 /* ================= reports ================= */
@@ -524,8 +559,8 @@ function printKashf(){
   const head='<tr><th style="width:8mm">م</th><th style="width:62mm">اسم الطالب</th><th style="width:22mm">الصف</th><th style="width:12mm">النموذج</th>'+[...Array(16)].map((_,i)=>`<th>${ARD(i+1)}</th>`).join('')+'<th style="width:14mm">الدرجة<br>من ١٦</th><th style="width:14mm">المقالي<br>من ٤</th><th style="width:14mm">المجموع<br>من ٢٠</th></tr>';
   const srt=S.sort||'scan'; const ord=[...it]; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>(total(b)??score(b))-(total(a)??score(a))); else if(srt==='model') ord.sort((a,b)=>a.model-b.model);
   const rows=ord.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm">${x.sid?`<b style="font-size:12.5pt">${esc(x.sid)}</b>`:`<img src="${x.nameImg}">`}</td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
-    x.ans.map((a,q)=>a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${a<0?'–':AL[a]}</td>`).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; }).join('');
-  doPrint(`<div class="pp">${pageHead('كشف درجات الاختبار')}<div class="gt">الإجابة الصحيحة ✓ – والخاطئة يظهر فيها رمز ما ظلّله الطالب (– بلا إجابة)</div><table class="k"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`);
+    x.ans.map((a,q)=>{ const fc=FLAGC[(x.flags||[])[q]]; const tr=fc?`<b class="ktri" style="color:${fc[0]}">▲</b>`:''; return a<0?`<td class="gr">–${tr}</td>`:(a===ks[q].k?`<td class="ok">✓${tr}</td>`:`<td class="w">${AL[a]}${tr}</td>`); }).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; }).join('');
+  doPrint(`<div class="pp">${pageHead('كشف درجات الاختبار')}<div class="gt">✓ صحيح – الحرف بالأحمر: ما ظلّله الطالب خطأً – (–) بالرمادي: بلا إجابة – ▲ برتقالي: دائرتان، سماوي: تظليل خفيف، بنفسجي: على الحافة، رمادي: غير مظلل (لم يُراجَع)</div><table class="k"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`);
 }
 function itemStats(items, m){
   const grp=items.filter(x=>x.model===m); if(!grp.length) return null;
@@ -623,6 +658,8 @@ function drawOverlay(r, frameW, frameH, final){
   for (let q=0;q<16;q++){ const a=r.ans[q]; const k=ks[q].k;
     const c0=M(LY.bb[q*4]), c1=M(LY.bb[q*4+1]); const rr=Math.max(4,Math.hypot(c0[0]-c1[0],c0[1]-c1[1])*0.45);
     if (a>=0) { const p=M(LY.bb[q*4+a]); x.lineWidth=3.5; x.strokeStyle=a===k?'#22c55e':'#ef4444'; x.fillStyle=a===k?'#22c55e44':'#ef444444'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.fill(); x.stroke(); }
+    const fc=FLAGC[r.flags&&r.flags[q]]; if(fc){ const p0=M(LY.bb[q*4]); const t=M([LY.bb[q*4][0]+LY.bbr*2.7,LY.bb[q*4][1]]); const s2=rr*0.9; x.fillStyle=fc[0]; x.beginPath(); x.moveTo(t[0],t[1]-s2); x.lineTo(t[0]+s2,t[1]+s2*0.8); x.lineTo(t[0]-s2,t[1]+s2*0.8); x.closePath(); x.fill(); }
+    if (a<0) { const p=M(LY.bb[q*4]); x.fillStyle='#9e9e9e88'; x.beginPath(); x.arc(p[0],p[1],rr*0.5,0,7); x.fill(); continue; }
     if (a!==k) { const p=M(LY.bb[q*4+k]); x.lineWidth=2; x.setLineDash([4,3]); x.strokeStyle='#22c55e'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.stroke(); x.setLineDash([]); }
   }
 }
@@ -653,17 +690,18 @@ async function liveCapture(){
   LIVE.cap=r; beep(); drawOverlay(r, f.width, f.height, true);
   const sc=r.ans.reduce((s,a,q)=>s+(a===DATA.models[r.model][q].k?1:0),0);
   document.getElementById('lname').src=r.nameImg; document.getElementById('lmodel').textContent=DOTS(r.model); document.getElementById('lres').textContent=ARD(sc);
-  document.getElementById('lwarn').innerHTML=(r.msgs||[]).map(m=>`<div class="${m[0]}">${m[1]}</div>`).join('');
+  const fl=r.flags.map((f,q)=>FLAGC[f]?`<span class="tri" style="color:${FLAGC[f][0]}" onclick="liveReview(${q})">▲<small>${ARD(q+1)}</small></span>`:'').join('');
+  document.getElementById('lwarn').innerHTML=fl?`<div class="warn">أسئلة تحتاج تأكيدًا — المس المثلث: ${fl}</div>`:'';
   sidOpts(document.getElementById('lSid'),''); essOpts(document.getElementById('lEss'),null);
   document.getElementById('lscore').style.display='none'; document.getElementById('lsheet').style.display='block';
   setStat('تم الالتقاط');
 }
 function liveSave(){
   const r=LIVE.cap; if(!r) return;
-  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev}); save(); LIVE.n++;
+  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
   liveResume(true);
 }
-function liveReview(){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); }
+function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); if(q!=null) openFix(q); }
 
 /* ================= backup ================= */
 async function backup(){
