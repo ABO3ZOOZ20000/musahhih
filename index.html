@@ -126,7 +126,7 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
 .dl { display:flex; gap:3mm; padding:0 2mm; font-size:11pt; } .dl div { flex:1; text-align:center; }
 .nt { font-size:10.5pt; color:#444; }
 
-.pp.por { padding:0 !important; display:block !important; width:210mm; direction:rtl; }
+.pp.por { padding:0 !important; display:block !important; width:210mm; direction:ltr; text-align:left; } .pp.por > .half { direction:rtl; text-align:right; }
 #printArea.stage .pp.por { width:210mm; height:297mm; padding:0; }
 .half { width:210mm; margin:0; height:297mm; box-sizing:border-box; padding:9mm 12mm 7mm; display:flex; flex-direction:column; font-size:13.5pt; }
 .hh { display:flex; align-items:center; gap:4mm; border-bottom:2.5px solid #000; padding-bottom:2.5mm; }
@@ -167,7 +167,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي</h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١١</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -622,7 +622,7 @@ async function makePDF(){
       await Promise.all([...pages[i].querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
       if(ios || i===0) await htmlToImage.toCanvas(pages[i],opt);   // Safari: first passes load fonts/images
       if(ios) await htmlToImage.toCanvas(pages[i],opt);
-      const c=await htmlToImage.toCanvas(pages[i],opt);
+      const c=await htmlToImage.toCanvas(pages[i],pages[i].classList.contains('por')?Object.assign({},opt,{width:pages[i].offsetWidth,height:pages[i].offsetHeight,style:{margin:'0',direction:'ltr'}}):opt);
       jpgs.push(c.toDataURL('image/jpeg',0.92));
     }
     PDFBLOB=buildPDF(jpgs);
