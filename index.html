@@ -123,6 +123,28 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
 .dist div span { position:absolute; top:-6mm; width:100%; text-align:center; font-size:13pt; }
 .dl { display:flex; gap:3mm; padding:0 2mm; font-size:11pt; } .dl div { flex:1; text-align:center; }
 .nt { font-size:10.5pt; color:#444; }
+
+.pp.par { flex-direction:row !important; padding:0 !important; }
+.half { width:148.5mm; height:210mm; box-sizing:border-box; padding:5mm 6.5mm 4mm; display:flex; flex-direction:column; font-size:11pt; }
+.cut { width:0; border-left:1px dashed #aaa; margin:6mm 0; }
+.hh { display:flex; align-items:center; gap:3mm; border-bottom:2px solid #000; padding-bottom:1.5mm; }
+.hh .r { text-align:center; font-weight:bold; font-size:9.5pt; line-height:1.25; width:40mm; } .hh .r img { height:7mm; display:block; margin:0 auto; }
+.hh .c { flex:1; text-align:center; font-weight:bold; font-size:10.5pt; line-height:1.3; } .hh .c .t { font-size:15pt; border:1.5px solid #c0661a; color:#c0661a; border-radius:6px; padding:0.5mm 5mm; display:inline-block; margin-bottom:1mm; }
+.pi { display:flex; justify-content:space-between; font-size:12pt; margin:1.2mm 0 1mm; } .pi b { font-size:13.5pt; }
+.pg { display:flex; gap:2.5mm; align-items:stretch; }
+.gbox { flex:1; display:flex; border:1.5px solid #000; border-radius:4px; } .gbox div { flex:1; text-align:center; padding:1mm; border-inline-start:1px solid #999; line-height:1.15; } .gbox div:first-child { border:none; }
+.gbox b { display:block; font-size:15pt; } .gbox small, .lv small { display:block; font-size:9pt; color:#333; } .gbox .tot { background:#f1f1f1; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.lv { width:32mm; border:2.5px solid; border-radius:6px; text-align:center; line-height:1.15; padding:1mm; } .lv b { display:block; font-size:14pt; }
+.sec { font-weight:bold; font-size:11.5pt; background:#efe3d6; padding:0.2mm 2mm; margin:1.5mm 0 0.8mm; border-inline-start:3px solid #c0661a; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.cmp { display:flex; align-items:center; gap:2mm; font-size:10pt; margin:0.2mm 0; } .cmp .cl { width:22mm; } .cmp b { width:11mm; }
+.cmp .ct { flex:1; height:3.6mm; background:#eee; border-radius:2mm; overflow:hidden; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .cmp .ct i { display:block; height:100%; border-radius:2mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+table.pl, table.pq { width:100%; border-collapse:collapse; text-align:center; font-size:9.5pt; } table.pl th, table.pl td, table.pq th, table.pq td { border:1px solid #000; padding:0 0.8mm; line-height:1.12; }
+table.pl th, table.pq th { background:#e0e0e0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+table.pl td.j1 { color:#2e7d32; font-weight:bold; } table.pl td.j2 { color:#b87800; font-weight:bold; } table.pl td.j3 { color:#c62828; font-weight:bold; background:#fbe3e3; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bold; background:#f8d0d0; -webkit-print-color-adjust:exact; print-color-adjust:exact; } table.pq td.gr { background:#e6e6e6; -webkit-print-color-adjust:exact; print-color-adjust:exact; } table.pq td.kk { color:#2e7d32; font-weight:bold; } table.pq th:first-child { width:12mm; }
+.msg { border:1.5px solid; border-radius:5px; padding:0.8mm 2mm; margin-top:1.5mm; font-size:10pt; line-height:1.35; }
+.sgn { margin-top:1mm; font-size:10pt; line-height:1.7; } .sg2 { display:flex; justify-content:space-between; }
+.hfoot { margin-top:auto; border-top:1px solid #999; padding-top:1mm; display:flex; justify-content:space-between; align-items:flex-end; gap:3mm; font-size:8.5pt; } .hfoot .is { color:#555; } .hfoot .pr { font-weight:bold; font-size:10.5pt; white-space:nowrap; }
 .pfoot { margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:6mm; border-top:1px solid #999; padding-top:1.5mm; font-size:12pt; }
 .pfoot .is { color:#555; } .pfoot .pr { font-weight:bold; font-size:13.5pt; color:#000; white-space:nowrap; }
 .klg { display:flex; flex-wrap:wrap; justify-content:center; gap:1.5mm 6mm; border:1.5px solid #000; border-radius:4px; padding:1.5mm 3mm; margin:1.5mm 0 2mm; font-size:12.5pt; font-weight:bold; color:#000; }
@@ -167,9 +189,9 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
       <button class="btn p" style="flex:1" onclick="printAnalysis()">📊 تحليل الفصل</button>
       <button class="btn" onclick="exportCSV()">⬇️ Excel</button>
     </div>
-    <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#4a3aa8" onclick="printCharts()">📈 الرسوم البيانية للتحليل</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#4a3aa8" onclick="printCharts()">📈 الرسوم البيانية</button><button class="btn p" style="flex:1;background:#c0661a" onclick="printParents()">👨‍👦 تقارير أولياء الأمور</button></div>
     <div class="row" style="margin-top:8px"><span class="muted">ترتيب الكشف:</span><select id="sortSel" onchange="S.sort=this.value;save()"><option value="scan">حسب المسح</option><option value="name">حسب الاسم</option><option value="score">حسب الدرجة</option><option value="model">حسب النموذج</option></select></div>
-    <div class="muted" style="margin-top:6px">التقارير تُطبع أو تُحفظ PDF من نافذة الطباعة. كل فصل يُحلَّل وحده.</div>
+    <div class="muted" style="margin-top:6px">كل تقرير يُجهَّز ملف PDF للحفظ أو المشاركة أو الطباعة. كل فصل يُحلَّل وحده. لتقرير طالب واحد: المس ورقته في القائمة.</div>
   </div>
 
   <div class="card">
@@ -555,7 +577,8 @@ function closeReview(){ document.getElementById('rev').style.display='none'; cur
 function openItemFix(i,ev){ if(ev) ev.stopPropagation(); const x=cls().items[i]; showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); const q=(x.flags||[]).findIndex(f=>FLAGC[f]); if(q>=0) openFix(q); }
 function openItem(i){
   const x=cls().items[i];
-  const act=prompt('الورقة رقم '+(i+1)+': اكتب 1 للتعديل، أو 2 للحذف','1');
+  const act=prompt('الورقة رقم '+(i+1)+': اكتب 1 للتعديل، أو 2 للحذف، أو 3 لتقرير ولي الأمر','1');
+  if(act==='3'){ printParents(i); return; }
   if(act==='2'){ if(confirm('حذف هذه الورقة؟')){ cls().items.splice(i,1); save(); renderAll(); } return; }
   if(act!=='1') return;
   showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i);
@@ -569,9 +592,9 @@ function pageHead(title){
 }
 const PRINCIPAL='مدير المدرسة / أ. طلال العوفي';
 let PDFNAME='تقرير';
-function doPrint(html, name){ PDFNAME=(name||'تقرير')+'_'+String(cls().name).replace(/[\\\/:*?"<>|\s]+/g,'-');
+function doPrint(html, name, noFoot){ PDFNAME=(name||'تقرير')+'_'+String(cls().name).replace(/[\\\/:*?"<>|\s]+/g,'-');
   const pa=document.getElementById('printArea'); pa.innerHTML=html;
-  pa.querySelectorAll('.pp').forEach(p=>p.insertAdjacentHTML('beforeend',`<div class="pfoot"><span class="is">${ISSUED}</span><span class="pr">${PRINCIPAL}</span></div>`));
+  if(!noFoot) pa.querySelectorAll('.pp').forEach(p=>p.insertAdjacentHTML('beforeend',`<div class="pfoot"><span class="is">${ISSUED}</span><span class="pr">${PRINCIPAL}</span></div>`));
   makePDF(); }
 let FONTCSS=null, PDFBLOB=null;
 async function makePDF(){
@@ -830,6 +853,64 @@ function vBars(cols, opt={}){ // cols:[{label,value,max,color}]
   g+=`<line x1="6" x2="${W-6}" y1="${H-mb}" y2="${H-mb}" stroke="#999"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
 }
+
+/* ---------- parent report (two A5 halves per A4 landscape page) ---------- */
+const LEVELS=[
+ [90,'ممتاز','#2e7d32','أداء متميز يدل على فهم عميق لمفاهيم الوحدة ودقة في الحل. نشكر لكم متابعتكم، ونأمل استمرار الطالب على هذا التفوق.'],
+ [80,'جيد جدًا','#00a383','أداء جيد جدًا وفهم واضح لمعظم الدروس. بقليل من المراجعة للأسئلة التي أخطأ فيها يصل إلى مستوى التميز.'],
+ [65,'جيد','#257de0','مستوى جيد، مع وجود بعض الدروس التي تحتاج إلى تثبيت. نرجو متابعته في مراجعة الدروس المحددة في هذا التقرير وحل تمارينها من الكتاب.'],
+ [50,'مقبول','#e09400','مستوى مقبول، ويحتاج الطالب إلى مراجعة منتظمة للدروس المذكورة في التقرير. نوصي بتخصيص وقت يومي لحل تمارين الكتاب، وسيُتابَع داخل الفصل.'],
+ [0,'يحتاج إلى دعم','#d63b3b','يحتاج الطالب إلى خطة دعم لتعزيز فهمه لدروس هذه الفترة. نأمل التواصل مع معلم المادة للتعاون في متابعته، وسيُدرج في برنامج المعالجة.']];
+const pctOf = x => total(x)!=null ? total(x)/20 : score(x)/16;
+const levelOf = p => LEVELS.find(l=>p*100>=l[0]-1e-9);
+const AN = t => +String(t).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function parentHalf(x, classMean){
+  const ks=DATA.models[x.model], sc=score(x), tt=total(x), p=pctOf(x), L=levelOf(p);
+  const les={}; x.ans.forEach((a,q)=>{ const K=ks[q]; const o=(les[K.les]=les[K.les]||{ok:0,n:0,pg:new Set()}); o.n++; if(a===K.k) o.ok++; o.pg.add(K.pg); });
+  const lk=Object.keys(les).sort();
+  const jd=o=>{ const r=o.ok/o.n; return r>=0.75?['متقن','j1']:(r>=0.5?['يحتاج متابعة','j2']:['يحتاج مراجعة','j3']); };
+  const good=lk.filter(l=>jd(les[l])[1]==='j1'), weak=lk.filter(l=>jd(les[l])[1]==='j3');
+  const pgs=o=>[...o.pg].sort((a,b)=>AN(a)-AN(b)).join('، ');
+  const name = x.sid ? `<b>${esc(x.sid)}</b>` : `<img src="${x.nameImg}" style="height:7mm;vertical-align:middle">`;
+  const bar=(v,c,lab)=>`<div class="cmp"><span class="cl">${lab}</span><span class="ct"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></span><b>${ARD(Math.round(v*100))}٪</b></div>`;
+  const strip=`<table class="pq"><tr><th>س</th>${ks.map((_,q)=>`<th>${ARD(q+1)}</th>`).join('')}</tr><tr><th>إجابته</th>${x.ans.map((a,q)=>{ const f=(x.flags||[])[q], b=(x.alt||[])[q];
+      if(f==='multi'&&b>=0&&a>=0) return `<td class="w">${AL[Math.min(a,b)]}+${AL[Math.max(a,b)]}</td>`;
+      return a<0?'<td class="gr">–</td>':(a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${AL[a]}</td>`); }).join('')}</tr>
+    <tr><th>الصحيح</th>${ks.map((K,q)=>`<td class="kk">${x.ans[q]===K.k?'':AL[K.k]}</td>`).join('')}</tr></table>`;
+  return `<div class="half">
+  <div class="hh"><div class="r"><img src="${LOGO}">المملكة العربية السعودية<br>وزارة التعليم<br>متوسطة مصعب بن الزبير</div>
+   <div class="c"><div class="t">تقرير مستوى الطالب</div><div>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ<br>الرياضيات – الأول المتوسط</div></div></div>
+  <div class="pi"><span>الطالب: ${name}</span><span>الفصل: ${esc(cls().name)}</span></div>
+  <div class="pg">
+   <div class="gbox"><div><small>الاختيار من متعدد</small><b>${ARD(sc)}</b><small>من ١٦</small></div><div><small>المقالي</small><b>${tt!=null?ARD(x.essay):'—'}</b><small>من ٤</small></div><div class="tot"><small>المجموع</small><b>${tt!=null?ARD(tt):ARD(sc)}</b><small>${tt!=null?'من ٢٠':'من ١٦'}</small></div></div>
+   <div class="lv" style="border-color:${L[2]};color:${L[2]}"><small>التقدير</small><b>${L[1]}</b><small>${ARD(Math.round(p*100))}٪</small></div>
+  </div>
+  <div class="sec">مقارنة بمستوى الفصل</div>
+  ${bar(p,L[2],'نسبة الطالب')}${bar(classMean,'#9a9a9a','متوسط الفصل')}
+  <div class="sec">مستواه في الدروس</div>
+  <table class="pl"><tr><th>الدرس</th><th>العنوان</th><th>الصفحة</th><th>أسئلته</th><th>الحكم</th></tr>
+   ${lk.map(l=>{const o=les[l], j=jd(o); return `<tr><td>${l}</td><td style="text-align:right">${LESSONS[l]||''}</td><td>${pgs(o)}</td><td>${ARD(o.ok)} من ${ARD(o.n)}</td><td class="${j[1]}">${j[0]}</td></tr>`;}).join('')}</table>
+  <div class="sec">إجاباته في أسئلة الاختيار</div>${strip}
+  <div class="msg" style="border-color:${L[2]}"><b style="color:${L[2]}">${L[1]}: </b>${L[3]}
+   ${good.length?`<div>• أتقن الدروس: ${good.join('، ')}.</div>`:''}
+   ${weak.length?`<div>• يحتاج إلى مراجعة الدروس: ${weak.map(l=>l+' (ص '+pgs(les[l])+')').join('، ')}.</div>`:''}</div>
+  <div class="sgn"><div>ملاحظة المعلم: ..............................................................</div>
+   <div class="sg2"><span>معلم المادة: أ. عبدالله الشهري</span><span>توقيع ولي الأمر: ....................</span></div></div>
+  <div class="hfoot"><span class="is">${ISSUED.replace('هذا الكشف','هذا التقرير')}</span><span class="pr">${PRINCIPAL}</span></div>
+ </div>`;
+}
+function printParents(only){
+  const it=cls().items; if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
+  const mean=it.reduce((a,x)=>a+pctOf(x),0)/it.length;
+  let ord;
+  if(typeof only==='number') ord=[it[only]];
+  else { ord=[...it]; const srt=S.sort||'scan'; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>pctOf(b)-pctOf(a)); else if(srt==='model') ord.sort((a,b)=>a.model-b.model); }
+  const halves=ord.map(x=>parentHalf(x,mean)); let html='';
+  for(let i=0;i<halves.length;i+=2) html+=`<div class="pp par">${halves[i]}<div class="cut"></div>${halves[i+1]||'<div class="half"></div>'}</div>`;
+  const nm = typeof only==='number' ? 'تقرير_ولي_الأمر_'+(ord[0].sid||('ورقة'+(only+1))).replace(/\s+/g,'_') : 'تقارير_أولياء_الأمور';
+  doPrint(html, nm, true);
+}
+
 function printCharts(){
   const it=cls().items; if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
   const sc=it.map(score), n=sc.length, mean=sc.reduce((a,b)=>a+b,0)/n;
