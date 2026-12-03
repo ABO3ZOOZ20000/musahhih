@@ -126,9 +126,9 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
 .dl { display:flex; gap:3mm; padding:0 2mm; font-size:11pt; } .dl div { flex:1; text-align:center; }
 .nt { font-size:10.5pt; color:#444; }
 
-.pp.por { padding:0 !important; }
+.pp.por { padding:0 !important; display:block !important; width:210mm; direction:rtl; }
 #printArea.stage .pp.por { width:210mm; height:297mm; padding:0; }
-.half { width:210mm; height:297mm; box-sizing:border-box; padding:9mm 12mm 7mm; display:flex; flex-direction:column; font-size:13.5pt; }
+.half { width:210mm; margin:0; height:297mm; box-sizing:border-box; padding:9mm 12mm 7mm; display:flex; flex-direction:column; font-size:13.5pt; }
 .hh { display:flex; align-items:center; gap:4mm; border-bottom:2.5px solid #000; padding-bottom:2.5mm; }
 .hh .r { text-align:center; font-weight:bold; font-size:11.5pt; line-height:1.35; width:58mm; } .hh .lg { width:58mm; text-align:center; } .hh .lg img { height:17mm; }
 .hh .c { flex:1; text-align:center; font-weight:bold; font-size:12.5pt; line-height:1.4; } .hh .c .t { font-size:20pt; border:2px solid #c0661a; color:#c0661a; border-radius:8px; padding:1mm 7mm; display:inline-block; margin-bottom:1.5mm; }
@@ -612,6 +612,7 @@ async function makePDF(){
   try{
     await document.fonts.ready;
     const pages=[...pa.querySelectorAll('.pp')];
+    pa.style.width = pages[0] && pages[0].classList.contains('por') ? '210mm' : '297mm';
     if(FONTCSS==null) FONTCSS=await htmlToImage.getFontEmbedCSS(pages[0]);
     const ios=/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && 'ontouchend' in document);
     const opt={pixelRatio:2, backgroundColor:'#fff', fontEmbedCSS:FONTCSS};
