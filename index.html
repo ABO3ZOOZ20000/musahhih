@@ -111,6 +111,17 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
 .dl { display:flex; gap:3mm; padding:0 2mm; font-size:11pt; } .dl div { flex:1; text-align:center; }
 .nt { font-size:10.5pt; color:#444; }
 .issued { text-align:center; font-size:11.5pt; color:#8a8a8a; }
+.cg3 { display:flex; gap:3mm; margin-top:2mm; } .cg2 { display:flex; gap:3mm; margin-top:3mm; }
+.cc { flex:1; border:1.5px solid #000; border-radius:6px; padding:2mm 3mm; break-inside:avoid; }
+.cc h3 { margin:0 0 1.5mm; font-size:14pt; border-bottom:1px solid #ccc; padding-bottom:1mm; }
+.pw { display:flex; align-items:center; gap:3mm; } .pw svg { flex:none; width:38mm; height:38mm; }
+.lg { font-size:11pt; flex:1; white-space:nowrap; } .lg div { display:flex; align-items:center; gap:1.5mm; margin:1mm 0; } .lg i { width:4mm; height:4mm; border-radius:1mm; display:inline-block; flex:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.lg b { margin-inline-start:auto; } .lg span { color:#555; font-size:10.5pt; min-width:11mm; text-align:left; }
+.lg.row2 { display:flex; gap:5mm; justify-content:center; } .lg.row2 div { margin:0; } .lg.row2 i { width:6mm; height:3mm; }
+.hb .hr { display:flex; align-items:center; gap:2mm; margin:1.2mm 0; font-size:11.5pt; } .hb .hl { width:52mm; flex:none; } .hb .ht { flex:1; height:4.5mm; background:#eee; border-radius:2mm; overflow:hidden; display:flex; justify-content:flex-start; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.hb .ht i { display:block; height:100%; border-radius:2mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .hb b { width:11mm; text-align:left; }
+.pp svg text { font-family:'TA',serif; }
+
 </style>
 </head>
 <body>
@@ -127,6 +138,7 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
       <button class="btn sm" onclick="renameClass()">✏️</button>
       <button class="btn sm red" onclick="delClass()">🗑️</button>
     </div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" style="flex:1" onclick="openRoster()">👥 أسماء طلاب الفصل <span id="rosterN"></span></button></div>
     <div class="stat3" style="margin-top:10px">
       <div><b id="sN">٠</b>ورقة</div><div><b id="sAvg">–</b>المتوسط من ١٦</div><div><b id="sFlag">٠</b>تحتاج مراجعة</div>
     </div>
@@ -138,6 +150,8 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
       <button class="btn p" style="flex:1" onclick="printAnalysis()">📊 تحليل الفصل</button>
       <button class="btn" onclick="exportCSV()">⬇️ Excel</button>
     </div>
+    <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#4a3aa8" onclick="printCharts()">📈 الرسوم البيانية للتحليل</button></div>
+    <div class="row" style="margin-top:8px"><span class="muted">ترتيب الكشف:</span><select id="sortSel" onchange="S.sort=this.value;save()"><option value="scan">حسب المسح</option><option value="name">حسب الاسم</option><option value="score">حسب الدرجة</option><option value="model">حسب النموذج</option></select></div>
     <div class="muted" style="margin-top:6px">التقارير تُطبع أو تُحفظ PDF من نافذة الطباعة. كل فصل يُحلَّل وحده.</div>
   </div>
 
@@ -157,7 +171,9 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
           <li>بعد كل صورة تظهر نافذة مراجعة: يمكنك لمس أي دائرة لتصحيح قراءة البرنامج قبل الحفظ.</li>
           <li>البيانات محفوظة على هذا الجهاز وهذا المتصفح فقط.</li>
         </ul>
-        <button class="btn sm red" onclick="if(confirm('مسح كل البيانات؟')){localStorage.removeItem(KEY);location.reload()}">مسح كل البيانات</button>
+        <div class="row" style="margin:8px 0"><button class="btn sm p" onclick="backup()">💾 حفظ نسخة احتياطية</button><label class="btn sm">📂 استعادة نسخة<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div>
+        <div class="muted">احفظ نسخة احتياطية بعد كل جلسة تصحيح، واحتفظ بها في «الملفات» أو iCloud.</div>
+        <button class="btn sm red" style="margin-top:8px" onclick="if(confirm('مسح كل البيانات؟')){localStorage.removeItem(KEY);location.reload()}">مسح كل البيانات</button>
       </div>
     </details>
   </div>
@@ -175,10 +191,12 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
   <div class="row" style="justify-content:space-between"><b style="font-size:19px">مراجعة الورقة <span id="rvCnt"></span></b><button class="btn sm" onclick="skipReview()">✕ تجاهل</button></div>
   <div id="rvMsgs"></div>
   <div class="muted">اسم الطالب:</div><img id="rvName" class="crop">
+  <div class="row" style="margin-top:6px"><select id="rvSid" style="flex:1"></select></div>
   <div class="row" style="margin-top:6px"><span class="muted">الصف:</span><img id="rvCls" class="crop" style="width:40%"></div>
   <div class="row" style="margin-top:8px"><b>النموذج:</b><div class="mbtn" id="rvModel"></div></div>
   <div class="row" style="margin-top:8px;justify-content:space-between"><b>الإجابات</b><span>الدرجة: <b id="rvScore" style="font-size:22px"></b> / ١٦</span></div>
   <div class="ans" id="rvAns"></div>
+  <div class="row" style="margin-top:10px"><b>درجة المقالي:</b><select id="rvEss"></select><span class="muted">اختياري — من ٤</span></div>
   <details style="margin-top:8px"><summary class="muted">صورة جدول التظليل كما قرأه البرنامج</summary><canvas id="rvDbg" class="dbg"></canvas></details>
   <div class="row" style="margin-top:12px"><button class="btn p big" onclick="saveReview()">✔ حفظ</button><button class="btn big" onclick="skipReview()">تجاهل الورقة</button></div>
 </div></div>
@@ -191,10 +209,17 @@ tr.easy td { background:#d7eed7; -webkit-print-color-adjust:exact; print-color-a
   <div class="lsheet" id="lsheet">
     <img id="lname" class="crop">
     <div class="row" style="justify-content:space-between;margin:6px 0"><span>النموذج: <b id="lmodel" class="dots"></b></span><span>الدرجة: <b id="lres" style="font-size:26px"></b> / ١٦</span></div>
+    <div class="row" style="margin-bottom:6px"><select id="lSid" style="flex:1"></select><select id="lEss"></select></div>
     <div id="lwarn"></div>
     <div class="row"><button class="btn p big" onclick="liveSave()">✔ حفظ والتالي</button><button class="btn big" onclick="liveReview()">✏️ مراجعة</button><button class="btn big" onclick="liveResume(false)">↺ إعادة</button></div>
   </div>
 </div>
+<div class="modal" id="rosterM"><div class="box">
+  <b style="font-size:19px">أسماء طلاب الفصل</b>
+  <div class="muted">الصق الأسماء من نور أو اكتبها، اسمًا في كل سطر. ستظهر للاختيار عند حفظ كل ورقة.</div>
+  <textarea id="rosterT" style="width:100%;height:50vh;font-family:inherit;font-size:17px;margin-top:8px;border:1px solid #bbb;border-radius:10px;padding:8px" dir="rtl"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn p big" onclick="saveRoster()">حفظ</button><button class="btn big" onclick="document.getElementById('rosterM').style.display='none'">إلغاء</button></div>
+</div></div>
 <div id="printArea"></div>
 
 <script>
@@ -222,22 +247,29 @@ function renderTop(){
   document.getElementById('sN').textContent = ARD(it.length);
   document.getElementById('sAvg').textContent = it.length ? ARD((it.reduce((a,b)=>a+score(b),0)/it.length).toFixed(1)) : '–';
   document.getElementById('sFlag').textContent = ARD(it.filter(x=>x.flag).length);
+  document.getElementById('rosterN').textContent = '('+ARD((cls().roster||[]).length)+')';
+  document.getElementById('sortSel').value = S.sort||'scan';
   document.getElementById('sens').value = S.sens; document.getElementById('sensV').textContent = S.sens;
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function essOpts(sel,v){ sel.innerHTML='<option value="">—</option>'+[0,0.5,1,1.5,2,2.5,3,3.5,4].map(x=>`<option value="${x}" ${v===x?'selected':''}>${ARD(x)}</option>`).join(''); }
+function sidOpts(sel,v){ const r=cls().roster||[]; const used=new Set(cls().items.map(x=>x.sid).filter(Boolean)); sel.innerHTML='<option value="">'+(r.length?'— اختر اسم الطالب —':'— أضف أسماء الفصل لتظهر هنا —')+'</option>'+r.map(n=>`<option ${n===v?'selected':''} value="${esc(n)}">${used.has(n)&&n!==v?'✓ ':''}${esc(n)}</option>`).join(''); }
+function total(it){ return it.essay==null||it.essay===''?null:score(it)+(+it.essay); }
 function score(it){ const ks = DATA.models[it.model]; return it.ans.reduce((a,v,i)=>a+(v===ks[i].k?1:0),0); }
 function renderList(){
   const it = cls().items;
   document.getElementById('hint').textContent = it.length ? 'المس الورقة لتعديلها' : '';
   document.getElementById('list').innerHTML = it.length ? it.map((x,i)=>`<div class="it" onclick="openItem(${i})">
-    <span class="n">${ARD(i+1)}</span><img src="${x.nameImg}"><span class="dots">${DOTS(x.model)}</span>
-    ${x.flag?'<span class="badge">مراجعة</span>':''}<span class="sc">${ARD(score(x))}</span></div>`).join('')
+    <span class="n">${ARD(i+1)}</span>${x.sid?`<span style="flex:1;font-weight:bold">${esc(x.sid)}</span>`:`<img src="${x.nameImg}">`}<span class="dots">${DOTS(x.model)}</span>
+    ${x.flag?'<span class="badge">مراجعة</span>':''}<span class="sc">${ARD(score(x))}${x.essay!=null&&x.essay!==''?`<small style="font-size:12px;display:block;color:#666">${ARD(total(x))}/٢٠</small>`:''}</span></div>`).join('')
     : '<div class="muted" style="padding:10px">لا توجد أوراق بعد. اضغط «تصوير ورقة» في الأسفل.</div>';
 }
 function renderAll(){ renderTop(); renderList(); }
 function addClass(){ const n = prompt('اسم الفصل الجديد (مثال: ١/أ):'); if(!n) return; S.classes.push({id:Date.now(), name:n, items:[]}); S.cur = S.classes.length-1; save(); renderAll(); }
 function renameClass(){ const n = prompt('الاسم الجديد للفصل:', cls().name); if(!n) return; cls().name = n; save(); renderAll(); }
 function delClass(){ if(S.classes.length<2){ alert('لا يمكن حذف الفصل الوحيد. أنشئ فصلًا آخر أولًا.'); return; } if(!confirm('حذف الفصل «'+cls().name+'» وكل أوراقه؟')) return; S.classes.splice(S.cur,1); S.cur=0; save(); renderAll(); }
+function openRoster(){ document.getElementById('rosterT').value=(cls().roster||[]).join('\n'); document.getElementById('rosterM').style.display='block'; }
+function saveRoster(){ cls().roster=document.getElementById('rosterT').value.split(/\n+/).map(x=>x.replace(/^[\s\d٠-٩.\-)]+/,'').trim()).filter(Boolean); save(); document.getElementById('rosterM').style.display='none'; renderAll(); }
 function saveSens(){ S.sens = +document.getElementById('sens').value; document.getElementById('sensV').textContent=S.sens; save(); }
 
 /* ================= image processing core ================= */
@@ -453,6 +485,7 @@ function showReview(r, idx){
   document.getElementById('rvMsgs').innerHTML=(r.msgs||[]).map(m=>`<div class="${m[0]}">${m[1]}</div>`).join('');
   document.getElementById('rvName').src=r.nameImg||''; document.getElementById('rvCls').src=r.clsImg||'';
   const dbg=document.getElementById('rvDbg'); if(r.dbg instanceof HTMLCanvasElement){ dbg.width=r.dbg.width; dbg.height=r.dbg.height; dbg.getContext('2d').drawImage(r.dbg,0,0); dbg.parentElement.style.display=''; } else dbg.parentElement.style.display='none';
+  sidOpts(document.getElementById('rvSid'), r.sid||''); essOpts(document.getElementById('rvEss'), r.essay==null||r.essay===''?null:+r.essay);
   drawReview(); document.getElementById('rev').style.display='block'; document.getElementById('rev').scrollTop=0;
 }
 function drawReview(){
@@ -464,7 +497,7 @@ function drawReview(){
 }
 function setAns(q,k){ curRev.ans[q] = curRev.ans[q]===k ? -1 : k; if(curRev.flags) curRev.flags[q]=''; drawReview(); }
 function saveReview(){
-  const r=curRev; const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now()};
+  const r=curRev; const ev=document.getElementById('rvEss').value; const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev};
   if (editIdx>=0) cls().items[editIdx]=Object.assign(cls().items[editIdx],rec); else cls().items.push(rec);
   if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
   save(); closeReview();
@@ -476,7 +509,7 @@ function openItem(i){
   const act=prompt('الورقة رقم '+(i+1)+': اكتب 1 للتعديل، أو 2 للحذف','1');
   if(act==='2'){ if(confirm('حذف هذه الورقة؟')){ cls().items.splice(i,1); save(); renderAll(); } return; }
   if(act!=='1') return;
-  showReview({model:x.model, ans:x.ans.slice(), flags:Array(16).fill(''), nameImg:x.nameImg, clsImg:x.clsImg, msgs:[]}, i);
+  showReview({model:x.model, ans:x.ans.slice(), flags:Array(16).fill(''), nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i);
 }
 
 /* ================= reports ================= */
@@ -489,8 +522,9 @@ function doPrint(html){ const pa=document.getElementById('printArea'); pa.innerH
 function printKashf(){
   const it=cls().items; if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
   const head='<tr><th style="width:8mm">م</th><th style="width:62mm">اسم الطالب</th><th style="width:22mm">الصف</th><th style="width:12mm">النموذج</th>'+[...Array(16)].map((_,i)=>`<th>${ARD(i+1)}</th>`).join('')+'<th style="width:14mm">الدرجة<br>من ١٦</th><th style="width:14mm">المقالي<br>من ٤</th><th style="width:14mm">المجموع<br>من ٢٠</th></tr>';
-  const rows=it.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm"><img src="${x.nameImg}"></td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
-    x.ans.map((a,q)=>a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${a<0?'–':AL[a]}</td>`).join('')+`<td class="sc">${ARD(score(x))}</td><td></td><td></td></tr>`; }).join('');
+  const srt=S.sort||'scan'; const ord=[...it]; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>(total(b)??score(b))-(total(a)??score(a))); else if(srt==='model') ord.sort((a,b)=>a.model-b.model);
+  const rows=ord.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm">${x.sid?`<b style="font-size:12.5pt">${esc(x.sid)}</b>`:`<img src="${x.nameImg}">`}</td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
+    x.ans.map((a,q)=>a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${a<0?'–':AL[a]}</td>`).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; }).join('');
   doPrint(`<div class="pp">${pageHead('كشف درجات الاختبار')}<div class="gt">الإجابة الصحيحة ✓ – والخاطئة يظهر فيها رمز ما ظلّله الطالب (– بلا إجابة)</div><table class="k"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`);
 }
 function itemStats(items, m){
@@ -620,15 +654,113 @@ async function liveCapture(){
   const sc=r.ans.reduce((s,a,q)=>s+(a===DATA.models[r.model][q].k?1:0),0);
   document.getElementById('lname').src=r.nameImg; document.getElementById('lmodel').textContent=DOTS(r.model); document.getElementById('lres').textContent=ARD(sc);
   document.getElementById('lwarn').innerHTML=(r.msgs||[]).map(m=>`<div class="${m[0]}">${m[1]}</div>`).join('');
+  sidOpts(document.getElementById('lSid'),''); essOpts(document.getElementById('lEss'),null);
   document.getElementById('lscore').style.display='none'; document.getElementById('lsheet').style.display='block';
   setStat('تم الالتقاط');
 }
 function liveSave(){
   const r=LIVE.cap; if(!r) return;
-  cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now()}); save(); LIVE.n++;
+  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev}); save(); LIVE.n++;
   liveResume(true);
 }
 function liveReview(){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); }
+
+/* ================= backup ================= */
+async function backup(){
+  const name='نسخة_المصحح_'+new Date().toLocaleDateString('en-CA')+'.json';
+  const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+  try { const f=new File([blob],name,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } } catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+}
+function restore(inp){
+  const f=inp.files[0]; inp.value=''; if(!f) return;
+  const rd=new FileReader(); rd.onload=()=>{ try { const d=JSON.parse(rd.result); if(!d.classes) throw 0;
+      if(!confirm('سيتم استبدال البيانات الحالية بالنسخة: '+d.classes.length+' فصل. متابعة؟')) return; S=d; save(); renderAll(); alert('تمت الاستعادة'); }
+    catch(e){ alert('الملف غير صالح'); } }; rd.readAsText(f);
+}
+
+/* ================= charts ================= */
+const PAL=['#257de0','#00b894','#f2a600','#f47230','#ec4647','#6a4ce2'];
+function svgPie(parts, size=190){ // parts: [{label,value,color}]
+  const tot=parts.reduce((a,p)=>a+p.value,0)||1, r=size/2-6, cx=size/2, cy=size/2, ri=r*0.55; let a0=-Math.PI/2, out='';
+  parts.forEach(p=>{ if(!p.value) return; const a1=a0+p.value/tot*Math.PI*2; const L=a1-a0>Math.PI?1:0;
+    const P=(a,rr)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+    if (p.value===tot) out+=`<circle cx="${cx}" cy="${cy}" r="${(r+ri)/2}" fill="none" stroke="${p.color}" stroke-width="${r-ri}"/>`;
+    else { const [x0,y0]=P(a0,r),[x1,y1]=P(a1,r),[x2,y2]=P(a1,ri),[x3,y3]=P(a0,ri);
+      out+=`<path d="M${x0},${y0}A${r},${r} 0 ${L} 1 ${x1},${y1}L${x2},${y2}A${ri},${ri} 0 ${L} 0 ${x3},${y3}Z" fill="${p.color}" stroke="#fff" stroke-width="2"/>`; }
+    const am=(a0+a1)/2, [lx,ly]=P(am,(r+ri)/2); if(p.value/tot>=0.07) out+=`<text x="${lx}" y="${ly+5}" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">${ARD(Math.round(p.value/tot*100))}٪</text>`;
+    a0=a1; });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${out}<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="22" font-weight="bold">${ARD(tot)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" fill="#555">المجموع</text></svg>`;
+}
+function legend(parts){ const tot=parts.reduce((a,p)=>a+p.value,0)||1; return `<div class="lg">${parts.map(p=>`<div><i style="background:${p.color}"></i>${p.label}<b>${ARD(p.value)}</b><span>(${ARD(Math.round(p.value/tot*100))}٪)</span></div>`).join('')}</div>`; }
+function pieCard(title, parts, note=''){ return `<div class="cc"><h3>${title}</h3><div class="pw">${svgPie(parts)}${legend(parts)}</div>${note?`<div class="nt">${note}</div>`:''}</div>`; }
+function smooth(pts,lo,hi){ if(pts.length<2) return ''; const cl=v=>lo==null?v:Math.min(lo,Math.max(hi,v)); let d=`M${pts[0][0]},${pts[0][1]}`; for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
+  const c1=[p1[0]+(p2[0]-p0[0])/6, cl(p1[1]+(p2[1]-p0[1])/6)], c2=[p2[0]-(p3[0]-p1[0])/6, cl(p2[1]-(p3[1]-p1[1])/6)]; d+=`C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`; } return d; }
+// x labels left->right in RTL reading: index 0 at right
+function svgLines(series, labels, opt={}){ // series:[{name,color,vals,area}] values 0..ymax
+  const W=opt.w||520, H=opt.h||220, ml=34, mr=14, mt=14, mb=30, n=labels.length, ymax=opt.ymax||1;
+  const X=i=> opt.ltr ? ml+(W-ml-mr)*(n===1?0.5:i/(n-1)) : W-mr-(W-ml-mr)*(n===1?0.5:i/(n-1)), Y=v=>mt+(H-mt-mb)*(1-v/ymax);
+  let g=''; const ticks=opt.ticks||[0,ymax/4,ymax/2,ymax*3/4,ymax];
+  ticks.forEach(t=>{ g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e3e3e3"/><text x="${ml-5}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="#666">${opt.fmt?opt.fmt(t):ARD(t)}</text>`; });
+  labels.forEach((l,i)=>{ if(n>18 && i%2) return; g+=`<text x="${X(i)}" y="${H-10}" font-size="11" text-anchor="middle" fill="#444">${l}</text>`; });
+  (opt.vlines||[]).forEach(v=>{ const x=opt.ltr? ml+(W-ml-mr)*(v.x/(n-1)) : W-mr-(W-ml-mr)*(v.x/(n-1)); g+=`<line x1="${x}" x2="${x}" y1="${mt}" y2="${H-mb}" stroke="${v.color}" stroke-dasharray="5 4" stroke-width="2"/><text x="${x}" y="${mt+11}" font-size="11.5" text-anchor="${x<W/2?'start':'end'}" dx="${x<W/2?4:-4}" fill="${v.color}" font-weight="bold">${v.label}</text>`; });
+  series.forEach(s=>{ if(s.bars){ const bw=(W-ml-mr)/n*0.62; s.vals.forEach((v,i)=>{ if(!v) return; const x=X(i), y=Y(v); g+=`<path d="M${x-bw/2},${Y(0)}V${y+3}Q${x-bw/2},${y} ${x-bw/2+3},${y}H${x+bw/2-3}Q${x+bw/2},${y} ${x+bw/2},${y+3}V${Y(0)}Z" fill="${s.color}"/><text x="${x}" y="${y-4}" font-size="11" text-anchor="middle">${ARD(v)}</text>`; }); return; }
+    const pts=s.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean); const d=smooth(pts,Y(0),mt);
+    if(s.area&&pts.length) g+=`<path d="${d}L${pts[pts.length-1][0]},${Y(0)}L${pts[0][0]},${Y(0)}Z" fill="${s.color}" opacity="0.15"/>`;
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5" ${s.dash?'stroke-dasharray="6 4"':''}/>`;
+    if(!s.nodots) pts.forEach(p=>g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.color}" stroke="#fff" stroke-width="1.5"/>`); });
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#999"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
+}
+function hBars(rows, opt={}){ // rows:[{label,value(0..1),sub}]
+  return `<div class="hb">${rows.map(r=>{ const c=r.value>=0.7?'#2e7d32':(r.value>=0.5?'#f2a600':'#ec4647'); return `<div class="hr"><span class="hl">${r.label}</span><span class="ht"><i style="width:${(r.value*100).toFixed(1)}%;background:${c}"></i></span><b>${ARD(Math.round(r.value*100))}٪</b></div>`; }).join('')}</div>`;
+}
+function vBars(cols, opt={}){ // cols:[{label,value,max,color}]
+  const W=opt.w||520,H=opt.h||200, mt=22, mb=34, n=cols.length, bw=(W-20)/n*0.62, mx=opt.max||Math.max(1,...cols.map(c=>c.value));
+  let g=''; cols.forEach((c,i)=>{ const x=W-10-(W-20)*(i+0.5)/n, h=(H-mt-mb)*c.value/mx, y=H-mb-h;
+    g+=`<path d="M${x-bw/2},${H-mb}V${y+4}Q${x-bw/2},${y} ${x-bw/2+4},${y}H${x+bw/2-4}Q${x+bw/2},${y} ${x+bw/2},${y+4}V${H-mb}Z" fill="${c.color||'#257de0'}"/>`;
+    g+=`<text x="${x}" y="${y-5}" text-anchor="middle" font-size="12.5" font-weight="bold">${c.text||ARD(c.value)}</text><text x="${x}" y="${H-mb+16}" text-anchor="middle" font-size="12">${c.label}</text>${c.sub?`<text x="${x}" y="${H-mb+30}" text-anchor="middle" font-size="10.5" fill="#666">${c.sub}</text>`:''}`; });
+  g+=`<line x1="6" x2="${W-6}" y1="${H-mb}" y2="${H-mb}" stroke="#999"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
+}
+function printCharts(){
+  const it=cls().items; if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
+  const sc=it.map(score), n=sc.length, mean=sc.reduce((a,b)=>a+b,0)/n;
+  // 1 grade bands
+  const bands=[['ممتاز (١٤–١٦)',14,16],['جيد جدًا (١١–١٣)',11,13],['جيد (٨–١٠)',8,10],['مقبول (٥–٧)',5,7],['ضعيف (٠–٤)',0,4]];
+  const bandCol=['#2e7d32','#00b894','#257de0','#f2a600','#ec4647'];
+  const p1=bands.map((b,i)=>({label:b[0],value:sc.filter(x=>x>=b[1]&&x<=b[2]).length,color:bandCol[i]}));
+  // item stats for all models
+  const stats=[0,1,2,3].map(m=>itemStats(it,m)); const all=[]; stats.forEach((s,m)=>s&&s.forEach(r=>all.push(Object.assign({m},r))));
+  const p2=[{label:'سهل جدًا (٨٠٪+)',value:all.filter(r=>r.p>=0.8).length,color:'#2e7d32'},{label:'مناسب (٤٠–٧٩٪)',value:all.filter(r=>r.p>=0.4&&r.p<0.8).length,color:'#257de0'},{label:'صعب (دون ٤٠٪)',value:all.filter(r=>r.p<0.4).length,color:'#ec4647'}];
+  const dd=all.filter(r=>r.d!=null);
+  const p3=[{label:'جيد (٠٫٤ فأكثر)',value:dd.filter(r=>r.d>=0.4).length,color:'#2e7d32'},{label:'مقبول (٠٫٢–٠٫٤)',value:dd.filter(r=>r.d>=0.2&&r.d<0.4).length,color:'#f2a600'},{label:'ضعيف (دون ٠٫٢)',value:dd.filter(r=>r.d<0.2).length,color:'#ec4647'}];
+  // distribution curve 0..16
+  const freq=[...Array(17)].map((_,v)=>sc.filter(x=>x===v).length), fmax=Math.max(2,...freq);
+  const sd=Math.sqrt(sc.reduce((a,b)=>a+(b-mean)**2,0)/n)||1;
+  const norm=[...Array(17)].map((_,v)=>n*Math.exp(-((v-mean)**2)/(2*sd*sd))/(sd*Math.sqrt(2*Math.PI)));
+  const ymax=Math.ceil(Math.max(fmax,...norm)+0.5);
+  const curve=svgLines([{name:'عدد الطلاب',color:'#257de0',vals:freq,bars:true},{name:'المنحنى الطبيعي',color:'#f47230',vals:norm,dash:true,nodots:true}],[...Array(17)].map((_,i)=>ARD(i)),{ymax,ticks:[0,Math.round(ymax/2),ymax],ltr:false,w:560,h:220,vlines:[{x:mean,label:'المتوسط '+ARD(mean.toFixed(1)),color:'#c62828'}]});
+  // by position: easiness & discrimination averaged over models
+  const pos=[...Array(16)].map((_,q)=>{ const rs=all.filter(r=>r.q===q); const p=rs.reduce((a,r)=>a+r.p,0)/(rs.length||1); const ds=rs.filter(r=>r.d!=null); return {p, d:ds.length?ds.reduce((a,r)=>a+r.d,0)/ds.length:null}; });
+  const lines=svgLines([{name:'معامل السهولة',color:'#2e7d32',vals:pos.map(x=>x.p)},{name:'معامل الصعوبة',color:'#ec4647',vals:pos.map(x=>1-x.p),dash:true},{name:'معامل التمييز',color:'#6a4ce2',vals:pos.map(x=>x.d==null?null:Math.max(0,x.d))}],[...Array(16)].map((_,i)=>ARD(i+1)),{ymax:1,ticks:[0,0.25,0.5,0.75,1],fmt:t=>ARD(t.toFixed(2)),w:560,h:220});
+  // lessons
+  const les={}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ const K=ks[q]; (les[K.les]=les[K.les]||[0,0]); les[K.les][0]+=a===K.k?1:0; les[K.les][1]++; }); });
+  const lrows=Object.keys(les).sort().map(l=>({label:`${l} ${LESSONS[l]||''}`,value:les[l][0]/les[l][1]}));
+  // levels & models
+  const lv={'سهل':[0,0],'متوسط':[0,0],'صعب':[0,0]}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ lv[ks[q].lv][0]+=a===ks[q].k?1:0; lv[ks[q].lv][1]++; }); });
+  const lvBars=vBars(Object.keys(lv).map((k,i)=>({label:k,value:lv[k][1]?lv[k][0]/lv[k][1]*100:0,text:ARD(Math.round(lv[k][1]?lv[k][0]/lv[k][1]*100:0))+'٪',color:['#2e7d32','#f2a600','#ec4647'][i]})),{max:100,w:260,h:190});
+  const mdBars=vBars([0,1,2,3].map(m=>{ const g=it.filter(x=>x.model===m); const av=g.length?g.reduce((a,x)=>a+score(x),0)/g.length:0; return {label:DOTS(m),value:av,text:g.length?ARD(av.toFixed(1)):'—',sub:ARD(g.length)+' طالب',color:PAL[m]}; }),{max:16,w:260,h:190});
+  const legendL=(arr)=>`<div class="lg row2">${arr.map(a=>`<div><i style="background:${a[1]};${a[2]?'height:0;border-top:3px dashed '+a[1]+';background:none':''}"></i>${a[0]}</div>`).join('')}</div>`;
+  const page1=`<div class="pp">${pageHead('التحليل البياني لنتائج الفصل')}
+   <div class="cg3">${pieCard('توزيع الطلاب على التقديرات',p1,'المتوسط '+ARD(mean.toFixed(1))+' من ١٦')}${pieCard('تصنيف الأسئلة حسب معامل السهولة',p2,'كل سؤال في كل نموذج حُلّ في الفصل')}${pieCard('تصنيف الأسئلة حسب معامل التمييز',p3,dd.length?'يُحسب للنموذج الذي حلّه ٤ طلاب فأكثر':'لا يكفي عدد الطلاب لكل نموذج لحسابه')}</div>
+   <div class="cg2"><div class="cc"><h3>منحنى توزيع الدرجات</h3>${curve}${legendL([['عدد الطلاب في كل درجة (أعمدة)','#257de0'],['المنحنى الطبيعي المتوقع','#f47230',1],['المتوسط','#c62828',1]])}</div>
+   <div class="cc"><h3>منحنى معاملات الأسئلة حسب رقم السؤال</h3>${lines}${legendL([['السهولة','#2e7d32'],['الصعوبة','#ec4647',1],['التمييز','#6a4ce2']])}<div class="nt">متوسط النماذج لكل رقم سؤال (الأسئلة من السهل إلى الصعب).</div></div></div></div>`;
+  const page2=`<div class="pp">${pageHead('التحليل البياني – الدروس والمستويات')}
+   <div class="cg2"><div class="cc" style="flex:1.3"><h3>نسبة الإجابات الصحيحة في كل درس</h3>${hBars(lrows)}<div class="nt">أخضر: متقن (٧٠٪ فأكثر) – برتقالي: متابعة – أحمر: يحتاج إعادة (أقل من ٥٠٪).</div></div>
+   <div style="flex:1;display:flex;flex-direction:column;gap:3mm"><div class="cc"><h3>الأداء حسب مستوى السؤال</h3>${lvBars}</div><div class="cc"><h3>متوسط الدرجة لكل نموذج (من ١٦)</h3>${mdBars}</div></div></div></div>`;
+  doPrint(page1+page2);
+}
 
 renderAll();
 </script>
