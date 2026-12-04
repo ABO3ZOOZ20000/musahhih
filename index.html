@@ -167,7 +167,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١١</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٢</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -313,7 +313,9 @@ function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;'
 function essOpts(sel,v){ sel.innerHTML='<option value="">—</option>'+[0,0.5,1,1.5,2,2.5,3,3.5,4].map(x=>`<option value="${x}" ${v===x?'selected':''}>${ARD(x)}</option>`).join(''); }
 function sidOpts(sel,v){ const r=cls().roster||[]; const used=new Set(cls().items.map(x=>x.sid).filter(Boolean)); sel.innerHTML='<option value="">'+(r.length?'— اختر اسم الطالب —':'— أضف أسماء الفصل لتظهر هنا —')+'</option>'+r.map(n=>`<option ${n===v?'selected':''} value="${esc(n)}">${used.has(n)&&n!==v?'✓ ':''}${esc(n)}</option>`).join(''); }
 function total(it){ return it.essay==null||it.essay===''?null:score(it)+(+it.essay); }
-function score(it){ const ks = DATA.models[it.model]; return it.ans.reduce((a,v,i)=>a+(v===ks[i].k?1:0),0); }
+const isMulti=(x,q)=>((x.flags||[])[q]==='multi');           // double shading counts as wrong until the teacher picks one answer
+const OK=(x,q,ks)=>!isMulti(x,q) && x.ans[q]===ks[q].k;
+function score(it){ const ks = DATA.models[it.model]; return it.ans.reduce((a,v,i)=>a+(OK(it,i,ks)?1:0),0); }
 function renderList(){
   const it = cls().items;
   document.getElementById('hint').textContent = it.length ? 'المس الورقة لتعديلها' : '';
@@ -558,10 +560,10 @@ function showReview(r, idx){
 function drawReview(){
   const r=curRev; const ks=DATA.models[r.model];
   document.getElementById('rvModel').innerHTML=[0,1,2,3].map(m=>`<button class="${m===r.model?'on':''}" onclick="curRev.model=${m};drawReview()">${DOTS(m)}</button>`).join('');
-  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=a===ks[q].k; const f=r.flags&&r.flags[q]; const fc=FLAGC[f];
-    return `<div class="q ${a<0?'none':(ok?'ok':'bad')}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${a<0?'—':(ok?'✓':AL[ks[q].k])}</span>${fc?`<span class="chip" style="color:${fc[0]};border-color:${fc[0]}" onclick="openFix(${q})">▲ ${fc[2]}</span>`:''}</div>`; }).join('');
+  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=OK(r,q,ks); const f=r.flags&&r.flags[q]; const fc=FLAGC[f]; const b2=f==='multi'?(r.alt||[])[q]:-1;
+    return `<div class="q ${a<0?'none':(ok?'ok':'bad')}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k||b2===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${a<0&&b2<0?'—':(ok?'✓':AL[ks[q].k])}</span>${fc?`<span class="chip" style="color:${fc[0]};border-color:${fc[0]}" onclick="openFix(${q})">▲ ${fc[2]}</span>`:''}</div>`; }).join('');
   document.getElementById('rvLeg').innerHTML=legendHTML();
-  document.getElementById('rvScore').textContent=ARD(r.ans.reduce((s,a,q)=>s+(a===ks[q].k?1:0),0));
+  document.getElementById('rvScore').textContent=ARD(r.ans.reduce((s,a,q)=>s+(OK(r,q,ks)?1:0),0));
 }
 function keepImgs(r){ const o={}; (r.flags||[]).forEach((f,q)=>{ if(FLAGC[f]&&r.rowImgs&&r.rowImgs[q]) o[q]=r.rowImgs[q]; }); return o; }
 function legendHTML(){ return `<div class="leg"><span><i style="background:#2e7d32"></i>صحيح</span><span><i style="background:#c62828"></i>خطأ</span><span><i style="background:#9e9e9e"></i>غير مظلل</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[1]}</span>`).join('')}</div>`; }
@@ -660,7 +662,8 @@ function printKashf(){
   const srt=S.sort||'scan'; const ord=[...it]; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>(total(b)??score(b))-(total(a)??score(a))); else if(srt==='model') ord.sort((a,b)=>a.model-b.model);
   const rows=ord.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm">${x.sid?`<b style="font-size:12.5pt">${esc(x.sid)}</b>`:`<img src="${x.nameImg}">`}</td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
     x.ans.map((a,q)=>{ const fc=FLAGC[(x.flags||[])[q]]; const tr=fc?`<b class="ktri" style="color:${fc[0]}">▲</b>`:''; const f=(x.flags||[])[q], b=(x.alt||[])[q];
-      if(f==='multi' && b>=0 && a>=0){ const L2=[a,b].sort((u,v)=>u-v).map(k=>`<span class="${k===ks[q].k?'kg':'kr'}">${AL[k]}</span>`).join('<span class="kp">+</span>'); return `<td class="${a===ks[q].k?'m2':'w'}">${L2}${tr}</td>`; }
+      if(f==='multi' && b>=0 && a>=0){ const L2=[a,b].sort((u,v)=>u-v).map(k=>`<span class="${k===ks[q].k?'kg':'kr'}">${AL[k]}</span>`).join('<span class="kp">+</span>'); return `<td class="w">${L2}${tr}</td>`; }
+      if(f==='multi') return `<td class="w">${a>=0?AL[a]:''}${tr}</td>`;
       return a<0?`<td class="gr">–${tr}</td>`:(a===ks[q].k?`<td class="ok">✓${tr}</td>`:`<td class="w">${AL[a]}${tr}</td>`); }).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; });
   const lg=`<div class="klg"><span><i style="background:#2e7d32"></i>✓ إجابة صحيحة</span><span><i style="background:#f8d0d0;border:1px solid #c62828"></i>الحرف الأحمر: ما ظلّله الطالب خطأً</span><span><i style="background:#e6e6e6;border:1px solid #888"></i>– بلا إجابة</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[2]}</span>`).join('')}<span style="font-weight:normal">(المثلث: تنبيه من التطبيق لم يُراجَع بعد)</span></div>`;
   const per=17, chunks=[]; for(let i=0;i<rows.length;i+=per) chunks.push(rows.slice(i,i+per));
@@ -670,8 +673,8 @@ function itemStats(items, m){
   const grp=items.filter(x=>x.model===m); if(!grp.length) return null;
   const ks=DATA.models[m]; const sorted=[...grp].sort((a,b)=>score(b)-score(a)); const k=Math.max(1,Math.round(grp.length*0.27));
   const up=sorted.slice(0,k), lo=sorted.slice(-k);
-  return ks.map((key,q)=>{ const p=grp.filter(x=>x.ans[q]===key.k).length/grp.length;
-    const d=grp.length>=4 ? (up.filter(x=>x.ans[q]===key.k).length-lo.filter(x=>x.ans[q]===key.k).length)/k : null;
+  return ks.map((key,q)=>{ const p=grp.filter(x=>OK(x,q,ks)).length/grp.length;
+    const d=grp.length>=4 ? (up.filter(x=>OK(x,q,ks)).length-lo.filter(x=>OK(x,q,ks)).length)/k : null;
     const cnt=[0,0,0,0,0]; grp.forEach(x=>{ if(x.ans[q]!==key.k) cnt[x.ans[q]<0?4:x.ans[q]]++; });
     let dis=-1,dn=0; [0,1,2,3].forEach(o=>{ if(cnt[o]>dn){dn=cnt[o];dis=o;} });
     return {q,p,d,dis,dn,blank:cnt[4],key,n:grp.length}; });
@@ -684,7 +687,7 @@ function printAnalysis(){
   const srt=[...sc].sort((a,b)=>a-b), med=n%2?srt[(n-1)/2]:(srt[n/2-1]+srt[n/2])/2, pass=sc.filter(x=>x>=8).length;
   const bins=[[0,4],[5,7],[8,10],[11,13],[14,16]], cnt=bins.map(([a,b])=>sc.filter(x=>x>=a&&x<=b).length), mx=Math.max(1,...cnt);
   const levels={'سهل':[0,0],'متوسط':[0,0],'صعب':[0,0]}, les={};
-  it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ const K=ks[q]; const ok=a===K.k?1:0; levels[K.lv][0]+=ok; levels[K.lv][1]++; (les[K.les]=les[K.les]||[0,0]); les[K.les][0]+=ok; les[K.les][1]++; }); });
+  it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ const K=ks[q]; const ok=OK(x,q,ks)?1:0; levels[K.lv][0]+=ok; levels[K.lv][1]++; (les[K.les]=les[K.les]||[0,0]); les[K.les][0]+=ok; les[K.les][1]++; }); });
   const lrows=Object.keys(les).sort((a,b)=>les[a][0]/les[a][1]-les[b][0]/les[b][1]).map(l=>{ const p=les[l][0]/les[l][1];
     return `<tr><td>${l}</td><td style="text-align:right">${LESSONS[l]||''}</td><td style="text-align:right"><span class="bar ${barC(p)}" style="width:${(p*28).toFixed(1)}mm"></span> ${pct(p)}</td><td>${p<0.5?'يحتاج إعادة':(p<0.7?'متابعة':'متقن')}</td></tr>`; }).join('');
   const stats=[0,1,2,3].map(m=>itemStats(it,m));
@@ -714,7 +717,7 @@ function printAnalysis(){
 function exportCSV(){
   const it=cls().items; if(!it.length){ alert('لا توجد أوراق.'); return; }
   const lines=[['م','النموذج','الدرجة من 16',...[...Array(16)].map((_,i)=>'س'+(i+1))].join(',')];
-  it.forEach((x,i)=>{ const ks=DATA.models[x.model]; lines.push([i+1, x.model+1, score(x), ...x.ans.map((a,q)=>a<0?'-':(AL[a]+(a===ks[q].k?' ✓':'')))].join(',')); });
+  it.forEach((x,i)=>{ const ks=DATA.models[x.model]; lines.push([i+1, x.model+1, score(x), ...x.ans.map((a,q)=>isMulti(x,q)?'دائرتان':(a<0?'-':(AL[a]+(a===ks[q].k?' ✓':''))))].join(',')); });
   const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='درجات_'+cls().name+'.csv'; a.click();
 }
 
@@ -759,12 +762,12 @@ function drawOverlay(r, frameW, frameH, final){
   x.lineWidth=4; x.strokeStyle= final?'#22c55e':'#facc15'; x.beginPath(); box.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.stroke();
   if (!r.ans) return;
   const ks=DATA.models[r.model==null?0:r.model];
-  for (let q=0;q<16;q++){ const a=r.ans[q]; const k=ks[q].k;
+  for (let q=0;q<16;q++){ const a=r.ans[q]; const k=(r.flags&&r.flags[q]==='multi')?-9:ks[q].k;
     const c0=M(LY.bb[q*4]), c1=M(LY.bb[q*4+1]); const rr=Math.max(4,Math.hypot(c0[0]-c1[0],c0[1]-c1[1])*0.45);
     if (a>=0) { const p=M(LY.bb[q*4+a]); x.lineWidth=3.5; x.strokeStyle=a===k?'#22c55e':'#ef4444'; x.fillStyle=a===k?'#22c55e44':'#ef444444'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.fill(); x.stroke(); }
     const fc=FLAGC[r.flags&&r.flags[q]]; if(fc){ const p0=M(LY.bb[q*4]); const t=M([LY.bb[q*4][0]+LY.bbr*2.7,LY.bb[q*4][1]]); const s2=rr*0.9; x.fillStyle=fc[0]; x.beginPath(); x.moveTo(t[0],t[1]-s2); x.lineTo(t[0]+s2,t[1]+s2*0.8); x.lineTo(t[0]-s2,t[1]+s2*0.8); x.closePath(); x.fill(); }
     if (a<0) { const p=M(LY.bb[q*4]); x.fillStyle='#9e9e9e88'; x.beginPath(); x.arc(p[0],p[1],rr*0.5,0,7); x.fill(); continue; }
-    if (a!==k) { const p=M(LY.bb[q*4+k]); x.lineWidth=2; x.setLineDash([4,3]); x.strokeStyle='#22c55e'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.stroke(); x.setLineDash([]); }
+    if (a!==k && k>=0) { const p=M(LY.bb[q*4+k]); x.lineWidth=2; x.setLineDash([4,3]); x.strokeStyle='#22c55e'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.stroke(); x.setLineDash([]); }
   }
 }
 async function liveTick(){
@@ -776,7 +779,7 @@ async function liveTick(){
   if (LIVE.waitClear) { if (!good) { LIVE.waitClear=false; setStat('وجّه الكاميرا إلى ورقة الطالب'); } drawOverlay(null); LIVE.timer=setTimeout(liveTick,150); return; }
   if (good) {
     drawOverlay(r, f.width, f.height, false);
-    const sc=r.ans.reduce((s,a,q)=>s+(a===DATA.models[r.model][q].k?1:0),0);
+    const sc=r.ans.reduce((s,a,q)=>s+(OK(r,q,DATA.models[r.model])?1:0),0);
     const el=document.getElementById('lscore'); el.style.display='block'; el.innerHTML=`${ARD(sc)} / ١٦ <span class="dots" style="font-size:22px">${DOTS(r.model)}</span>`;
     const sig=r.model+':'+r.ans.join(','); LIVE.hist.push(sig); if(LIVE.hist.length>3) LIVE.hist.shift();
     setStat('ثبّت الجوال…');
@@ -792,7 +795,7 @@ async function liveCapture(){
   const f=grabFrame(2000); let r=null; try { r=await analyze(f); } catch(e){}
   if (!r || r.fail || !r.ans) { LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,100); return; }
   LIVE.cap=r; beep(); drawOverlay(r, f.width, f.height, true);
-  const sc=r.ans.reduce((s,a,q)=>s+(a===DATA.models[r.model][q].k?1:0),0);
+  const sc=r.ans.reduce((s,a,q)=>s+(OK(r,q,DATA.models[r.model])?1:0),0);
   document.getElementById('lname').src=r.nameImg; document.getElementById('lmodel').textContent=DOTS(r.model); document.getElementById('lres').textContent=ARD(sc);
   const fl=r.flags.map((f,q)=>FLAGC[f]?`<span class="tri" style="color:${FLAGC[f][0]}" onclick="liveReview(${q})">▲<small>${ARD(q+1)}</small></span>`:'').join('');
   document.getElementById('lwarn').innerHTML=fl?`<div class="warn">أسئلة تحتاج تأكيدًا — المس المثلث: ${fl}</div>`:'';
@@ -878,7 +881,7 @@ const levelOf = p => LEVELS.find(l=>p*100>=l[0]-1e-9);
 const AN = t => +String(t).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 function parentHalf(x, classMean){
   const ks=DATA.models[x.model], sc=score(x), tt=total(x), p=pctOf(x), L=levelOf(p);
-  const les={}; x.ans.forEach((a,q)=>{ const K=ks[q]; const o=(les[K.les]=les[K.les]||{ok:0,n:0,pg:new Set()}); o.n++; if(a===K.k) o.ok++; o.pg.add(K.pg); });
+  const les={}; x.ans.forEach((a,q)=>{ const K=ks[q]; const o=(les[K.les]=les[K.les]||{ok:0,n:0,pg:new Set()}); o.n++; if(OK(x,q,ks)) o.ok++; o.pg.add(K.pg); });
   const lk=Object.keys(les).sort();
   const jd=o=>{ const r=o.ok/o.n; return r>=0.75?['متقن','j1']:(r>=0.5?['يحتاج متابعة','j2']:['يحتاج مراجعة','j3']); };
   const good=lk.filter(l=>jd(les[l])[1]==='j1'), weak=lk.filter(l=>jd(les[l])[1]==='j3');
@@ -887,8 +890,9 @@ function parentHalf(x, classMean){
   const bar=(v,c,lab)=>`<div class="cmp"><span class="cl">${lab}</span><span class="ct"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></span><b>${ARD(Math.round(v*100))}٪</b></div>`;
   const strip=`<table class="pq"><tr><th>س</th>${ks.map((_,q)=>`<th>${ARD(q+1)}</th>`).join('')}</tr><tr><th>إجابته</th>${x.ans.map((a,q)=>{ const f=(x.flags||[])[q], b=(x.alt||[])[q];
       if(f==='multi'&&b>=0&&a>=0) return `<td class="w">${AL[Math.min(a,b)]}+${AL[Math.max(a,b)]}</td>`;
+      if(f==='multi') return `<td class="w">${a>=0?AL[a]:'–'}</td>`;
       return a<0?'<td class="gr">–</td>':(a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${AL[a]}</td>`); }).join('')}</tr>
-    <tr><th>الصحيح</th>${ks.map((K,q)=>`<td class="kk">${x.ans[q]===K.k?'':AL[K.k]}</td>`).join('')}</tr></table>`;
+    <tr><th>الصحيح</th>${ks.map((K,q)=>`<td class="kk">${OK(x,q,ks)?'':AL[K.k]}</td>`).join('')}</tr></table>`;
   return `<div class="half">
   <div class="hh"><div class="r">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمنطقة الرياض<br>متوسطة مصعب بن الزبير</div>
    <div class="c"><div class="t">تقرير مستوى الطالب</div><div>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ<br>الرياضيات – الأول المتوسط</div></div>
@@ -949,10 +953,10 @@ function printCharts(){
   const pos=[...Array(16)].map((_,q)=>{ const rs=all.filter(r=>r.q===q); const p=rs.reduce((a,r)=>a+r.p,0)/(rs.length||1); const ds=rs.filter(r=>r.d!=null); return {p, d:ds.length?ds.reduce((a,r)=>a+r.d,0)/ds.length:null}; });
   const lines=svgLines([{name:'معامل السهولة',color:'#2e7d32',vals:pos.map(x=>x.p)},{name:'معامل الصعوبة',color:'#ec4647',vals:pos.map(x=>1-x.p),dash:true},{name:'معامل التمييز',color:'#6a4ce2',vals:pos.map(x=>x.d==null?null:Math.max(0,x.d))}],[...Array(16)].map((_,i)=>ARD(i+1)),{ymax:1,ticks:[0,0.25,0.5,0.75,1],fmt:t=>ARD(t.toFixed(2)),w:560,h:220});
   // lessons
-  const les={}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ const K=ks[q]; (les[K.les]=les[K.les]||[0,0]); les[K.les][0]+=a===K.k?1:0; les[K.les][1]++; }); });
+  const les={}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ const K=ks[q]; (les[K.les]=les[K.les]||[0,0]); les[K.les][0]+=OK(x,q,ks)?1:0; les[K.les][1]++; }); });
   const lrows=Object.keys(les).sort().map(l=>({label:`${l} ${LESSONS[l]||''}`,value:les[l][0]/les[l][1]}));
   // levels & models
-  const lv={'سهل':[0,0],'متوسط':[0,0],'صعب':[0,0]}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ lv[ks[q].lv][0]+=a===ks[q].k?1:0; lv[ks[q].lv][1]++; }); });
+  const lv={'سهل':[0,0],'متوسط':[0,0],'صعب':[0,0]}; it.forEach(x=>{ const ks=DATA.models[x.model]; x.ans.forEach((a,q)=>{ lv[ks[q].lv][0]+=OK(x,q,ks)?1:0; lv[ks[q].lv][1]++; }); });
   const lvBars=vBars(Object.keys(lv).map((k,i)=>({label:k,value:lv[k][1]?lv[k][0]/lv[k][1]*100:0,text:ARD(Math.round(lv[k][1]?lv[k][0]/lv[k][1]*100:0))+'٪',color:['#2e7d32','#f2a600','#ec4647'][i]})),{max:100,w:260,h:190});
   const mdBars=vBars([0,1,2,3].map(m=>{ const g=it.filter(x=>x.model===m); const av=g.length?g.reduce((a,x)=>a+score(x),0)/g.length:0; return {label:DOTS(m),value:av,text:g.length?ARD(av.toFixed(1)):'—',sub:ARD(g.length)+' طالب',color:PAL[m]}; }),{max:16,w:260,h:190});
   const legendL=(arr)=>`<div class="lg row2">${arr.map(a=>`<div><i style="background:${a[1]};${a[2]?'height:0;border-top:3px dashed '+a[1]+';background:none':''}"></i>${a[0]}</div>`).join('')}</div>`;
