@@ -36,6 +36,7 @@ button, .btn { font-family:inherit; font-size:16px; border:none; border-radius:1
 #busy { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:50; color:#fff; font-size:20px; text-align:center; }
 #busy div { background:#1f6f3f; padding:18px 24px; border-radius:14px; }
 .modal { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; z-index:40; overflow:auto; }
+.acts { display:flex; gap:10px; } .act { flex:1; border:2px solid var(--c); color:var(--c); background:#fff; border-radius:14px; padding:12px 4px; font:inherit; font-size:16px; font-weight:bold; cursor:pointer; } .act span { display:block; font-size:28px; margin-bottom:4px; } .act:active { background:#f2f2f2; }
 .pli { display:flex; align-items:center; gap:8px; padding:10px 6px; border-bottom:1px solid #eee; cursor:pointer; } .pli .pn { flex:1; font-size:17px; font-weight:bold; } .pli .pn img { height:30px; max-width:100%; } .pli .ps { font-size:18px; font-weight:bold; } .pli .ps small { font-size:12px; color:#777; } .pli .pb { background:#c0661a; color:#fff; border-radius:8px; padding:5px 10px; font-size:14px; }
 .modal .box { background:#fff; margin:10px auto; max-width:620px; border-radius:16px; padding:12px; }
 .crop { width:100%; border:1px solid #ccc; border-radius:6px; background:#fafafa; display:block; }
@@ -167,7 +168,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٣</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٤</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -193,7 +194,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
     </div>
     <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#4a3aa8" onclick="printCharts()">📈 الرسوم البيانية</button><button class="btn p" style="flex:1;background:#c0661a" onclick="openParents()">👨‍👦 تقارير أولياء الأمور</button></div>
     <div class="row" style="margin-top:8px"><span class="muted">ترتيب الكشف:</span><select id="sortSel" onchange="S.sort=this.value;save()"><option value="scan">حسب المسح</option><option value="name">حسب الاسم</option><option value="score">حسب الدرجة</option><option value="model">حسب النموذج</option></select></div>
-    <div class="muted" style="margin-top:6px">كل تقرير يُجهَّز ملف PDF للحفظ أو المشاركة أو الطباعة. كل فصل يُحلَّل وحده. لتقرير طالب واحد: المس ورقته في القائمة.</div>
+    <div class="muted" style="margin-top:6px">كل تقرير يُجهَّز ملف PDF للحفظ أو المشاركة أو الطباعة. كل فصل يُحلَّل وحده. لتعديل ورقة أو حذفها أو طباعة تقرير صاحبها: المس الورقة في القائمة.</div>
   </div>
 
   <div class="card">
@@ -255,6 +256,20 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
     <div class="row"><button class="btn p big" onclick="liveSave()">✔ حفظ والتالي</button><button class="btn big" onclick="liveReview()">✏️ مراجعة</button><button class="btn big" onclick="liveResume(false)">↺ إعادة</button></div>
   </div>
 </div>
+<div class="modal" id="actM" onclick="if(event.target===this)actClose()"><div class="box" style="max-width:420px;margin:18vh auto 0;text-align:center">
+  <div id="actWho" style="margin-bottom:12px"></div>
+  <div class="acts">
+    <button class="act" style="--c:#2e7d32" onclick="actDo('edit')"><span>✏️</span>تعديل</button>
+    <button class="act" style="--c:#c62828" onclick="actDo('del')"><span>🗑️</span>حذف</button>
+    <button class="act" style="--c:#c0661a" onclick="actDo('parent')"><span>📄</span>تقرير ولي الأمر</button>
+  </div>
+  <button class="btn" style="width:100%;margin-top:12px" onclick="actClose()">إلغاء</button>
+</div></div>
+<div class="modal" id="askM" style="z-index:70"><div class="box" style="max-width:380px;margin:24vh auto 0;text-align:center">
+  <div id="askIc" style="font-size:40px"></div><b id="askT" style="font-size:20px;display:block;margin:4px 0 8px"></b>
+  <div id="askMsg" style="font-size:17px;line-height:1.6"></div>
+  <div class="row" style="margin-top:16px;gap:10px"><button id="askOk" class="btn p big" style="flex:1" onclick="askAnswer(true)"></button><button class="btn big" style="flex:1" onclick="askAnswer(false)">إلغاء</button></div>
+</div></div>
 <div class="modal" id="parM"><div class="box">
   <div class="row" style="justify-content:space-between"><b style="font-size:19px">👨‍👦 تقارير الطلاب (PDF)</b><button class="btn sm" onclick="document.getElementById('parM').style.display='none'">✕</button></div>
   <button class="btn p big" style="width:100%;margin-top:8px;background:#c0661a" onclick="document.getElementById('parM').style.display='none';printParents()">📚 تقارير جميع طلاب الفصل في ملف واحد</button>
@@ -586,13 +601,29 @@ function skipReview(){ closeReview(); }
 function closeReview(){ document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; } }
 function openItemFix(i,ev){ if(ev) ev.stopPropagation(); const x=cls().items[i]; showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); const q=(x.flags||[]).findIndex(f=>FLAGC[f]); if(q>=0) openFix(q); }
 function openItem(i){
-  const x=cls().items[i];
-  const act=prompt('الورقة رقم '+(i+1)+': اكتب 1 للتعديل، أو 2 للحذف، أو 3 لتقرير ولي الأمر','1');
-  if(act==='3'){ printParents(i); return; }
-  if(act==='2'){ if(confirm('حذف هذه الورقة؟')){ cls().items.splice(i,1); save(); renderAll(); } return; }
-  if(act!=='1') return;
-  showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i);
+  const x=cls().items[i], ks=DATA.models[x.model];
+  const who = x.sid ? `<b style="font-size:19px">${esc(x.sid)}</b>` : (x.nameImg?`<img src="${x.nameImg}" style="max-width:100%;height:42px">`:`الورقة رقم ${ARD(i+1)}`);
+  document.getElementById('actWho').innerHTML = who + `<div class="muted" style="margin-top:4px">الدرجة: ${ARD(score(x))} / ١٦ &nbsp; • &nbsp; النموذج ${DOTS(x.model)}</div>`;
+  ACT=i; document.getElementById('actM').style.display='block';
 }
+let ACT=-1;
+function actClose(){ document.getElementById('actM').style.display='none'; }
+function actDo(kind){
+  const i=ACT; actClose(); if(i<0) return;
+  if(kind==='parent'){ printParents(i); return; }
+  const x=cls().items[i], nm = x.sid ? '«'+x.sid+'»' : 'رقم '+ARD(i+1);
+  if(kind==='edit') askBox('✏️', 'تعديل الورقة', `هل تريد تعديل ورقة الطالب ${esc(nm)}؟`, 'نعم، تعديل', '#2e7d32', ()=>{
+    showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); });
+  if(kind==='del') askBox('🗑️', 'حذف الورقة', `هل تريد حذف ورقة الطالب ${esc(nm)}؟<br><small style="color:#c62828">لا يمكن التراجع عن الحذف.</small>`, 'نعم، حذف', '#c62828', ()=>{
+    cls().items.splice(i,1); save(); renderAll(); });
+}
+let ASKCB=null;
+function askBox(ic, title, msg, okTxt, okCol, cb){
+  document.getElementById('askIc').textContent=ic; document.getElementById('askT').textContent=title; document.getElementById('askMsg').innerHTML=msg;
+  const ok=document.getElementById('askOk'); ok.textContent=okTxt; ok.style.background=okCol; ASKCB=cb;
+  document.getElementById('askM').style.display='block';
+}
+function askAnswer(yes){ document.getElementById('askM').style.display='none'; const cb=ASKCB; ASKCB=null; if(yes&&cb) cb(); }
 
 /* ================= reports ================= */
 function pageHead(title){
