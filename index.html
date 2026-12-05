@@ -167,7 +167,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٢</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٣</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -805,7 +805,7 @@ async function liveCapture(){
 }
 function liveSave(){
   const r=LIVE.cap; if(!r) return;
-  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
+  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
   liveResume(true);
 }
 function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); if(q!=null) openFix(q); }
