@@ -175,7 +175,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٦</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٧</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -285,7 +285,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 <div class="modal" id="askM" style="z-index:70"><div class="box" style="max-width:380px;margin:24vh auto 0;text-align:center">
   <div id="askIc" style="font-size:40px"></div><b id="askT" style="font-size:20px;display:block;margin:4px 0 8px"></b>
   <div id="askMsg" style="font-size:17px;line-height:1.6"></div>
-  <div class="row" style="margin-top:16px;gap:10px"><button id="askOk" class="btn p big" style="flex:1" onclick="askAnswer(true)"></button><button class="btn big" style="flex:1" onclick="askAnswer(false)">إلغاء</button></div>
+  <div class="row" style="margin-top:16px;gap:10px"><button id="askOk" class="btn p big" style="flex:1" onclick="askAnswer(true)"></button><button class="btn big" id="askNo" style="flex:1" onclick="askAnswer(false)">إلغاء</button></div>
 </div></div>
 <div class="modal" id="parM"><div class="box">
   <div class="row" style="justify-content:space-between"><b style="font-size:19px">👨‍👦 تقارير الطلاب (PDF)</b><button class="btn sm" onclick="document.getElementById('parM').style.display='none'">✕</button></div>
@@ -671,11 +671,26 @@ function fixSet(q,k){ curRev.ans[q]=k; curRev.flags[q]=''; document.getElementBy
 function setAns(q,k){ curRev.ans[q] = curRev.ans[q]===k ? -1 : k; if(curRev.flags) curRev.flags[q]=''; drawReview(); }
 function saveReview(){
   const r=curRev; const ev=document.getElementById('rvEss').value; if(!r.t) r.t=Date.now(); const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r)};
-  rec.flag=rec.flags.some(Boolean); if (r.sheet) IDB.put(rec.t, r.sheet);
-  if (editIdx>=0) cls().items[editIdx]=Object.assign(cls().items[editIdx],rec); else cls().items.push(rec);
-  if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
-  save(); closeReview();
+  rec.flag=rec.flags.some(Boolean);
+  dupCheck(rec, editIdx>=0?editIdx:-1, rep=>{
+    if (r.sheet) IDB.put(rec.t, r.sheet);
+    const all=cls().items; let tgt=editIdx;
+    if (editIdx>=0) all[editIdx]=Object.assign(all[editIdx],rec); else all.push(rec);
+    if (rep>=0) dropItem(rep);
+    if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
+    save(); closeReview(); });
 }
+// stop the same sheet being saved twice: same student name, or identical answers already saved
+function dupCheck(rec, skipIdx, done){
+  const all=cls().items;
+  const sameSid = rec.sid ? all.findIndex((x,i)=>i!==skipIdx && x.sid===rec.sid) : -1;
+  if (sameSid>=0) { askBox('⚠️','ورقة مكررة',`الطالب «${esc(rec.sid)}» له ورقة محفوظة في هذا الفصل (الدرجة ${ARD(score(all[sameSid]))} / ١٦).<br>هل تريد استبدالها بهذه الورقة؟`,'نعم، استبدل القديمة','#c0661a',()=>done(sameSid)); return; }
+  const answered=rec.ans.filter(a=>a>=0).length;
+  const same = answered>=4 ? all.findIndex((x,i)=>i!==skipIdx && x.model===rec.model && x.ans.join()===rec.ans.join()) : -1;
+  if (same>=0) { const o=all[same]; askBox('⚠️','ورقة مكررة',`هذه الورقة مطابقة تمامًا لورقة محفوظة${o.sid?' للطالب «'+esc(o.sid)+'»':' (رقم '+ARD(same+1)+')'}، وربما صوّرتها مرتين.`,'احفظها رغم ذلك','#c0661a',()=>done(-1),'لا تحفظ'); return; }
+  done(-1);
+}
+function dropItem(i){ const all=cls().items; const t=all[i].t; all.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); }
 function skipReview(){ closeReview(); }
 function closeReview(){ document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; } }
 function openItemFix(i,ev){ if(ev) ev.stopPropagation(); const x=cls().items[i]; showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); const q=(x.flags||[]).findIndex(f=>FLAGC[f]); if(q>=0) openFix(q); }
@@ -698,7 +713,8 @@ function actDo(kind){
     const t=cls().items[i].t; cls().items.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); save(); renderAll(); });
 }
 let ASKCB=null;
-function askBox(ic, title, msg, okTxt, okCol, cb){
+function askBox(ic, title, msg, okTxt, okCol, cb, noTxt){
+  document.getElementById('askNo').textContent=noTxt||'إلغاء';
   document.getElementById('askIc').textContent=ic; document.getElementById('askT').textContent=title; document.getElementById('askMsg').innerHTML=msg;
   const ok=document.getElementById('askOk'); ok.textContent=okTxt; ok.style.background=okCol; ASKCB=cb;
   document.getElementById('askM').style.display='block';
@@ -916,8 +932,8 @@ async function liveCapture(){
 }
 function liveSave(){
   const r=LIVE.cap; if(!r) return;
-  const ev=document.getElementById('lEss').value; const t=Date.now(); if(r.sheet) IDB.put(t, r.sheet); cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t, sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
-  liveResume(true);
+  const ev=document.getElementById('lEss').value; const t=Date.now(); const rec=({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t, sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])});
+  dupCheck(rec, -1, rep=>{ if(r.sheet) IDB.put(t, r.sheet); cls().items.push(rec); if(rep>=0) dropItem(rep); save(); LIVE.n++; liveResume(true); });
 }
 function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); if(q!=null) openFix(q); }
 
