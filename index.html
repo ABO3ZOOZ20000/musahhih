@@ -175,7 +175,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٧</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٨</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -189,7 +189,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
     </div>
     <div class="row" style="margin-top:8px"><button class="btn sm" style="flex:1" onclick="openRoster()">👥 أسماء طلاب الفصل <span id="rosterN"></span></button></div>
     <div class="stat3" style="margin-top:10px">
-      <div><b id="sN">٠</b>ورقة</div><div><b id="sAvg">–</b>المتوسط من ١٦</div><div><b id="sFlag">٠</b>تحتاج مراجعة</div>
+      <div><b id="sN">٠</b>ورقة</div><div><b id="sAvg">–</b>المتوسط من ١٦</div><div id="sFlagC" onclick="startFlagReview()" style="cursor:pointer"><b id="sFlag">٠</b>تحتاج مراجعة<small id="sFlagH" style="display:block;font-size:12px;color:#c0661a;font-weight:bold"></small></div>
     </div>
   </div>
 
@@ -326,6 +326,7 @@ const ISSUED = 'تم إصدار هذا الكشف من خلال تطبيق ال�
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
 if (!S || !S.classes) S = { classes:[{id:Date.now(), name:'الفصل ١', items:[]}], cur:0, sens:42 };
+{ let tt=1; S.classes.forEach(c=>(c.items||[]).forEach(x=>{ if(!x.t) x.t=1000+(tt++); })); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { alert('تعذّر الحفظ: مساحة التخزين ممتلئة. صدّر التقارير ثم احذف فصولًا قديمة.'); } }
 const cls = () => S.classes[S.cur] || S.classes[0];
 
@@ -336,7 +337,8 @@ function renderTop(){
   const it = cls().items;
   document.getElementById('sN').textContent = ARD(it.length);
   document.getElementById('sAvg').textContent = it.length ? ARD((it.reduce((a,b)=>a+score(b),0)/it.length).toFixed(1)) : '–';
-  document.getElementById('sFlag').textContent = ARD(it.filter(x=>x.flag).length);
+  const nF=it.filter(isFlagged).length; document.getElementById('sFlag').textContent = ARD(nF);
+  const fc=document.getElementById('sFlagC'); fc.style.background = nF ? '#fff3e6' : ''; fc.style.outline = nF ? '2px solid #f47230' : ''; document.getElementById('sFlagH').textContent = nF ? 'اضغط للمراجعة ◀' : '✓';
   document.getElementById('rosterN').textContent = '('+ARD((cls().roster||[]).length)+')';
   document.getElementById('sortSel').value = S.sort||'scan';
   document.getElementById('sens').value = S.sens; document.getElementById('sensV').textContent = S.sens;
@@ -692,7 +694,17 @@ function dupCheck(rec, skipIdx, done){
 }
 function dropItem(i){ const all=cls().items; const t=all[i].t; all.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); }
 function skipReview(){ closeReview(); }
-function closeReview(){ document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; } }
+function closeReview(){ const wasT=curRev&&curRev.t; document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; }
+  if (FLAGRUN) { if(wasT) FLAGRUN.seen.add(wasT); setTimeout(nextFlag,150); } }
+// review every sheet that still has a coloured triangle, one after another
+const isFlagged = x => (x.flags||[]).some(f=>FLAGC[f]);
+let FLAGRUN=null;
+function startFlagReview(){ const n=cls().items.filter(isFlagged).length; if(!n){ alert('لا توجد أوراق تحتاج مراجعة في هذا الفصل ✓'); return; } FLAGRUN={seen:new Set(), total:n, k:0}; nextFlag(); }
+function stopFlagReview(){ FLAGRUN=null; document.getElementById('rev').style.display='none'; curRev=null; editIdx=-1; renderAll(); }
+function nextFlag(){ if(!FLAGRUN) return; const all=cls().items; const i=all.findIndex(x=>isFlagged(x) && !FLAGRUN.seen.has(x.t));
+  if (i<0) { const left=all.filter(isFlagged).length; FLAGRUN=null; renderAll(); alert(left ? `انتهت المراجعة. بقيت ${ARD(left)} ورقة فيها تنبيهات لم تُعدَّل.` : 'انتهت المراجعة ✓ لا توجد أوراق تحتاج مراجعة.'); return; }
+  FLAGRUN.k++; openItemFix(i);
+  document.getElementById('rvCnt').innerHTML = `(مراجعة ${ARD(FLAGRUN.k)} من ${ARD(FLAGRUN.total)}) <button class="btn sm" style="font-size:13px" onclick="stopFlagReview()">إيقاف</button>`; }
 function openItemFix(i,ev){ if(ev) ev.stopPropagation(); const x=cls().items[i]; showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); const q=(x.flags||[]).findIndex(f=>FLAGC[f]); if(q>=0) openFix(q); }
 function openItem(i){
   const x=cls().items[i], ks=DATA.models[x.model];
