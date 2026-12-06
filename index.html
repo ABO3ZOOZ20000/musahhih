@@ -164,11 +164,18 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
 .hb .ht i { display:block; height:100%; border-radius:2mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; } .hb b { width:11mm; text-align:left; }
 .pp svg text { font-family:'TA',serif; }
 
+
+canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid #ccc; background:#fff; touch-action:manipulation; }
+.sleg { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:center; font-size:13px; margin-top:6px; } .sleg i { display:inline-block; width:14px; height:14px; border-radius:50%; border:2.5px solid; vertical-align:middle; margin-inline-end:4px; }
+#rvFlags .fl2 { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; font-size:14px; }
+#rvFlags .chip { position:static; }
+.shp { display:flex; flex-direction:column; gap:4mm; } .shp .sh1 { flex:1; border:1px solid #999; border-radius:3mm; padding:2mm 3mm; display:flex; flex-direction:column; overflow:hidden; }
+.shp .sh1 .hd { display:flex; justify-content:space-between; font-size:13pt; font-weight:bold; margin-bottom:1.5mm; } .shp .sh1 img { flex:1; min-height:0; object-fit:contain; width:100%; }
 </style>
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٤</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٦</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -193,6 +200,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
       <button class="btn" onclick="exportCSV()">⬇️ Excel</button>
     </div>
     <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#4a3aa8" onclick="printCharts()">📈 الرسوم البيانية</button><button class="btn p" style="flex:1;background:#c0661a" onclick="openParents()">👨‍👦 تقارير أولياء الأمور</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn p" style="flex:1;background:#257de0" onclick="printSheets()">🖼️ أوراق الطلاب المصححة (PDF)</button></div>
     <div class="row" style="margin-top:8px"><span class="muted">ترتيب الكشف:</span><select id="sortSel" onchange="S.sort=this.value;save()"><option value="scan">حسب المسح</option><option value="name">حسب الاسم</option><option value="score">حسب الدرجة</option><option value="model">حسب النموذج</option></select></div>
     <div class="muted" style="margin-top:6px">كل تقرير يُجهَّز ملف PDF للحفظ أو المشاركة أو الطباعة. كل فصل يُحلَّل وحده. لتعديل ورقة أو حذفها أو طباعة تقرير صاحبها: المس الورقة في القائمة.</div>
   </div>
@@ -237,9 +245,12 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
   <div class="row" style="margin-top:6px"><span class="muted">الصف:</span><img id="rvCls" class="crop" style="width:40%"></div>
   <div class="row" style="margin-top:8px"><b>النموذج:</b><div class="mbtn" id="rvModel"></div></div>
   <div class="row" style="margin-top:8px;justify-content:space-between"><b>الإجابات</b><span>الدرجة: <b id="rvScore" style="font-size:22px"></b> / ١٦</span></div>
-  <div id="rvLeg"></div><div class="ans" id="rvAns"></div>
+  <div id="rvFlags"></div>
+  <div id="rvSheetW"><canvas id="rvSheet" class="sheetc" onclick="sheetTap(event)"></canvas>
+    <div class="muted" style="text-align:center;margin-top:4px">المس أي دائرة في الصورة لتغيير إجابة الطالب</div>
+    <div class="sleg"><span><i style="border-color:#1e9e3e;background:#1e9e3e33"></i>صحيحة ✓</span><span><i style="border-color:#e02424;background:#e0242433"></i>خطأ ✗</span><span><i style="border:2px dashed #1e9e3e"></i>الإجابة الصحيحة</span><span><i style="border-color:#f47230"></i>دائرتان</span></div></div>
+  <details id="rvBtnsD" style="margin-top:8px"><summary class="muted">عرض الإجابات كأزرار</summary><div id="rvLeg"></div><div class="ans" id="rvAns"></div></details>
   <div class="row" style="margin-top:10px"><b>درجة المقالي:</b><select id="rvEss"></select><span class="muted">اختياري — من ٤</span></div>
-  <details style="margin-top:8px"><summary class="muted">صورة جدول التظليل كما قرأه البرنامج</summary><canvas id="rvDbg" class="dbg"></canvas></details>
   <div class="row" style="margin-top:12px"><button class="btn p big" onclick="saveReview()">✔ حفظ</button><button class="btn big" onclick="skipReview()">تجاهل الورقة</button></div>
 </div></div>
 
@@ -256,6 +267,11 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
     <div class="row"><button class="btn p big" onclick="liveSave()">✔ حفظ والتالي</button><button class="btn big" onclick="liveReview()">✏️ مراجعة</button><button class="btn big" onclick="liveResume(false)">↺ إعادة</button></div>
   </div>
 </div>
+<div class="modal" id="shM"><div class="box">
+  <div class="row" style="justify-content:space-between"><b style="font-size:19px">🖼️ ورقة الطالب المصححة</b><button class="btn sm" onclick="document.getElementById('shM').style.display='none'">✕</button></div>
+  <canvas id="shC" class="sheetc" style="margin-top:8px"></canvas>
+  <div class="row" style="margin-top:10px"><button class="btn p big" onclick="shareSheet()">📤 مشاركة الصورة</button><button class="btn big" onclick="document.getElementById('shM').style.display='none'">إغلاق</button></div>
+</div></div>
 <div class="modal" id="actM" onclick="if(event.target===this)actClose()"><div class="box" style="max-width:420px;margin:18vh auto 0;text-align:center">
   <div id="actWho" style="margin-bottom:12px"></div>
   <div class="acts">
@@ -263,6 +279,7 @@ table.pq td.ok { color:#2e7d32; } table.pq td.w { color:#b00000; font-weight:bol
     <button class="act" style="--c:#c62828" onclick="actDo('del')"><span>🗑️</span>حذف</button>
     <button class="act" style="--c:#c0661a" onclick="actDo('parent')"><span>📄</span>تقرير ولي الأمر</button>
   </div>
+  <button class="act" style="--c:#257de0;width:100%;margin-top:10px" onclick="actDo('sheet')"><span>🖼️</span>ورقة الطالب المصححة</button>
   <button class="btn" style="width:100%;margin-top:12px" onclick="actClose()">إلغاء</button>
 </div></div>
 <div class="modal" id="askM" style="z-index:70"><div class="box" style="max-width:380px;margin:24vh auto 0;text-align:center">
@@ -513,7 +530,7 @@ async function analyze(canvas, qrOverride, opt={}){
   // crops
   out.nameImg = warpCrop(canvas,img,W,H,Hm,LY.name,6,1.7);
   out.clsImg = warpCrop(canvas,img,W,H,Hm,LY.cls,6,1.7);
-  out.dbg = warpDebug(img,W,H,Hm,ans,flags);
+  out.sheet = warpDebug(img,W,H,Hm,ans,flags).toDataURL('image/jpeg',0.75);
   out.rowImgs={}; flags.forEach((f,q)=>{ if(FLAGC[f]) out.rowImgs[q]=rowCrop(canvas,img,W,H,Hm,q); });
   return out;
 }
@@ -534,12 +551,70 @@ function warpDebug(img,W,H,Hm,ans,flags){
   const xs=LY.fd.map(p=>p[0]), ys=LY.fd.map(p=>p[1]); const X=Math.min(...xs)-10, Y=Math.min(...ys)-10, w=Math.max(...xs)-X+10, h=Math.max(...ys)-Y+10, sc=2;
   const c=document.createElement('canvas'); c.width=w*sc; c.height=h*sc; const cx=c.getContext('2d'); const o=cx.createImageData(c.width,c.height), d=img.data;
   for(let v=0;v<c.height;v++) for(let u=0;u<c.width;u++){ const p=ap(Hm,[X+u/sc,Y+v/sc]); const sx=Math.round(p[0]), sy=Math.round(p[1]); const j=(v*c.width+u)*4; if(sx<0||sy<0||sx>=W||sy>=H){o.data[j]=o.data[j+1]=o.data[j+2]=255;} else {const i=(sy*W+sx)*4;o.data[j]=d[i];o.data[j+1]=d[i+1];o.data[j+2]=d[i+2];} o.data[j+3]=255; }
-  cx.putImageData(o,0,0); cx.lineWidth=3;
-  for(let q=0;q<16;q++) for(let k=0;k<4;k++){ const p=LY.bb[q*4+k]; const sel=ans[q]===k; if(!sel && flags[q]!=='multi') continue;
-    cx.strokeStyle = FLAGC[flags[q]] ? FLAGC[flags[q]][0] : '#1aa34a'; if(!sel) continue;
-    cx.beginPath(); cx.arc((p[0]-X)*sc,(p[1]-Y)*sc,LY.bbr*sc*1.15,0,7); cx.stroke(); }
+  cx.putImageData(o,0,0);
   return c;
 }
+
+
+/* ================= stored photos of the bubble table (IndexedDB) ================= */
+const IDB={ db:null,
+  open(){ return this.db||(this.db=new Promise((res,rej)=>{ const q=indexedDB.open('fursan_sheets',1); q.onupgradeneeded=()=>q.result.createObjectStore('s'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); },
+  async tx(mode,fn){ try{ const db=await this.open(); return await new Promise(r=>{ const t=db.transaction('s',mode); const st=t.objectStore('s'); const out=fn(st); t.oncomplete=()=>r(out&&out.result!==undefined?out.result:true); t.onerror=()=>r(null); }); }catch(e){ return null; } },
+  put(k,v){ return this.tx('readwrite',st=>st.put(v,String(k))); },
+  get(k){ return this.tx('readonly',st=>st.get(String(k))); },
+  del(k){ return this.tx('readwrite',st=>st.delete(String(k))); },
+  async all(){ const ks=await this.tx('readonly',st=>st.getAllKeys())||[]; const vs=await this.tx('readonly',st=>st.getAll())||[]; const o={}; ks.forEach((k,i)=>o[k]=vs[i]); return o; } };
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+const SH=(()=>{ const xs=LY.fd.map(p=>p[0]), ys=LY.fd.map(p=>p[1]); const X=Math.min(...xs)-10, Y=Math.min(...ys)-10; return {X,Y,w:Math.max(...xs)-X+10,h:Math.max(...ys)-Y+10,sc:2}; })();
+const IMC={};
+function loadImg(src){ if(IMC[src]) return Promise.resolve(IMC[src]); return new Promise(r=>{ const im=new Image(); im.onload=()=>{ IMC[src]=im; r(im); }; im.onerror=()=>r(null); im.src=src; }); }
+// draw the student's photo with marks: green = correct, red = wrong, dashed green = right answer, orange = double shading
+function markSheet(cx, r, ks){
+  const s=SH.sc, R=LY.bbr*s*1.3;
+  const ring=(p,col,w,fill,dash)=>{ cx.save(); cx.lineWidth=w; cx.strokeStyle=col; if(dash) cx.setLineDash(dash); cx.beginPath(); cx.arc(p[0],p[1],R,0,7); if(fill){ cx.fillStyle=fill; cx.fill(); } cx.stroke(); cx.restore(); };
+  for(let q=0;q<16;q++){
+    const P=j=>{ const p=LY.bb[q*4+j]; return [(p[0]-SH.X)*s,(p[1]-SH.Y)*s]; };
+    const a=r.ans[q], f=(r.flags||[])[q], b2=f==='multi'?(r.alt||[])[q]:-1, k=ks[q].k, ok=OK(r,q,ks);
+    const pitch=P(0)[0]-P(1)[0], y=P(0)[1], x0=P(3)[0]-R*1.05, x1=P(0)[0]+pitch*1.45, hh=R*1.08;
+    cx.save(); cx.fillStyle = ok?'rgba(30,158,62,0.16)':(a<0&&b2<0?'rgba(120,120,120,0.16)':'rgba(224,36,36,0.15)'); cx.beginPath(); cx.roundRect?cx.roundRect(x0,y-hh,x1-x0,hh*2,hh*0.5):cx.rect(x0,y-hh,x1-x0,hh*2); cx.fill(); cx.restore();
+    const fc=FLAGC[f]; if(fc && f!=='multi'){ cx.save(); cx.fillStyle=fc[0]; const t=R*0.55, xt=x0+t*0.2; cx.beginPath(); cx.moveTo(xt,y-t); cx.lineTo(xt+t,y+t*0.8); cx.lineTo(xt-t,y+t*0.8); cx.closePath(); cx.fill(); cx.restore(); }
+    if (f==='multi') { [a,b2].forEach(j=>{ if(j>=0) ring(P(j),'#f47230',5,'#f4723033'); }); }
+    else if (a>=0) ring(P(a), ok?'#1e9e3e':'#e02424', 5, ok?'#1e9e3e2a':'#e024242a');
+    if (!ok && k>=0) ring(P(k),'#1e9e3e',3.5,null,[7,5]);
+  }
+}
+async function drawMarked(cv, src, r, ks){ const im=await loadImg(src); if(!im) return false; cv.width=im.width; cv.height=im.height; const cx=cv.getContext('2d'); cx.drawImage(im,0,0); markSheet(cx,r,ks); return true; }
+function sheetTap(ev){ const r=curRev; if(!r||!r.sheet) return; const cv=ev.currentTarget, b=cv.getBoundingClientRect();
+  const u=(ev.clientX-b.left)*cv.width/b.width, v=(ev.clientY-b.top)*cv.height/b.height; const x=SH.X+u/SH.sc, y=SH.Y+v/SH.sc;
+  let best=null, bd=1e9; for(let q=0;q<16;q++) for(let k=0;k<4;k++){ const p=LY.bb[q*4+k]; const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; best=[q,k]; } }
+  if (best && bd<LY.bbr*1.6) setAns(best[0],best[1]); }
+// a shareable picture: header with name and score above the marked sheet
+async function composeSheet(x){
+  const src=await IDB.get(x.t); if(!src) return null; const ks=DATA.models[x.model];
+  const m=document.createElement('canvas'); if(!await drawMarked(m,src,x,ks)) return null;
+  const W=m.width, hh=Math.round(W*0.16); const c=document.createElement('canvas'); c.width=W; c.height=m.height+hh; const cx=c.getContext('2d');
+  cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); cx.drawImage(m,0,hh);
+  cx.fillStyle='#0b4f2c'; cx.fillRect(0,0,W,hh); cx.fillStyle='#fff'; cx.textBaseline='middle'; cx.direction='rtl';
+  cx.textAlign='right'; cx.font=`bold ${Math.round(hh*0.36)}px TA, serif`; cx.fillText(x.sid||'ورقة طالب', W-hh*0.25, hh*0.36);
+  cx.font=`${Math.round(hh*0.24)}px TA, serif`; cx.fillText('اختبار الفترة الثانية – الفصل '+cls().name+' – النموذج '+DOTS(x.model), W-hh*0.25, hh*0.75);
+  cx.textAlign='left'; cx.font=`bold ${Math.round(hh*0.42)}px TA, serif`; cx.fillText(ARD(score(x))+' / ١٦', hh*0.25, hh*0.42);
+  if(total(x)!=null){ cx.font=`${Math.round(hh*0.22)}px TA, serif`; cx.fillText('المجموع مع المقالي: '+ARD(total(x))+' / ٢٠', hh*0.25, hh*0.8); }
+  return c;
+}
+let SHX=null;
+async function openSheetView(i){ const x=cls().items[i]; const c=await composeSheet(x); if(!c){ alert('لا توجد صورة محفوظة لهذه الورقة. الصور تُحفظ للأوراق المصححة من الإصدار ١٦ فما بعد.'); return; }
+  SHX=x; const v=document.getElementById('shC'); v.width=c.width; v.height=c.height; v.getContext('2d').drawImage(c,0,0); document.getElementById('shM').style.display='block'; }
+function shareSheet(){ const v=document.getElementById('shC'); v.toBlob(b=>dlBlob(b,'ورقة_'+(SHX&&SHX.sid||'طالب').replace(/\s+/g,'_')+'.jpg'),'image/jpeg',0.88); }
+function dlBlob(blob,name){ const f=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(()=>{}); return; } const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+function sortItems(arr){ const srt=S.sort||'scan'; const o=[...arr];
+  if(srt==='name') o.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') o.sort((a,b)=>score(b)-score(a)); else if(srt==='model') o.sort((a,b)=>a.model-b.model); return o; }
+async function printSheets(){
+  const it=sortItems(cls().items); if(!it.length){ alert('لا توجد أوراق في هذا الفصل.'); return; }
+  busy(true,'جارٍ تجهيز أوراق الطلاب…'); const imgs=[];
+  for(const x of it){ const c=await composeSheet(x); if(c) imgs.push(c.toDataURL('image/jpeg',0.85)); }
+  busy(false); if(!imgs.length){ alert('لا توجد صور محفوظة لأوراق هذا الفصل. الصور تُحفظ للأوراق المصححة من الإصدار ١٦ فما بعد.'); return; }
+  let html=''; for(let i=0;i<imgs.length;i+=2) html+=`<div class="pp por"><div class="half shp">${imgs.slice(i,i+2).map(src=>`<div class="sh1"><img src="${src}"></div>`).join('')}${i+1>=imgs.length?'<div class="sh1" style="border:none"></div>':''}<div class="hfoot"><span class="is">${ISSUED.replace('هذا الكشف','هذه الأوراق')}</span><span class="pr">${PRINCIPAL}</span></div></div></div>`;
+  doPrint(html,'أوراق_الطلاب_المصححة',true); }
 
 /* ================= scanning flow ================= */
 let queue=[], curRev=null, editIdx=-1;
@@ -568,7 +643,8 @@ function showReview(r, idx){
   document.getElementById('rvCnt').textContent = idx>=0 ? '' : (queue.length?`(متبقٍ ${ARD(queue.length)})`:'');
   document.getElementById('rvMsgs').innerHTML=(r.msgs||[]).map(m=>`<div class="${m[0]}">${m[1]}</div>`).join('');
   document.getElementById('rvName').src=r.nameImg||''; document.getElementById('rvCls').src=r.clsImg||'';
-  const dbg=document.getElementById('rvDbg'); if(r.dbg instanceof HTMLCanvasElement){ dbg.width=r.dbg.width; dbg.height=r.dbg.height; dbg.getContext('2d').drawImage(r.dbg,0,0); dbg.parentElement.style.display=''; } else dbg.parentElement.style.display='none';
+  document.getElementById('rvSheetW').style.display = r.sheet ? '' : 'none'; document.getElementById('rvBtnsD').open = !r.sheet;
+  if (!r.sheet && r.t && idx>=0) IDB.get(r.t).then(src=>{ if(src && curRev===r){ r.sheet=src; document.getElementById('rvSheetW').style.display=''; document.getElementById('rvBtnsD').open=false; drawReview(); } });
   sidOpts(document.getElementById('rvSid'), r.sid||''); essOpts(document.getElementById('rvEss'), r.essay==null||r.essay===''?null:+r.essay);
   drawReview(); document.getElementById('rev').style.display='block'; document.getElementById('rev').scrollTop=0;
 }
@@ -579,6 +655,9 @@ function drawReview(){
     return `<div class="q ${a<0?'none':(ok?'ok':'bad')}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k||b2===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${a<0&&b2<0?'—':(ok?'✓':AL[ks[q].k])}</span>${fc?`<span class="chip" style="color:${fc[0]};border-color:${fc[0]}" onclick="openFix(${q})">▲ ${fc[2]}</span>`:''}</div>`; }).join('');
   document.getElementById('rvLeg').innerHTML=legendHTML();
   document.getElementById('rvScore').textContent=ARD(r.ans.reduce((s,a,q)=>s+(OK(r,q,ks)?1:0),0));
+  const fl=(r.flags||[]).map((f,q)=>FLAGC[f]?`<span class="chip" style="color:${FLAGC[f][0]};border-color:${FLAGC[f][0]}" onclick="openFix(${q})">▲ س${ARD(q+1)} ${FLAGC[f][2]}</span>`:'').join('');
+  document.getElementById('rvFlags').innerHTML = fl ? `<div class="fl2"><b>تحتاج تأكيدًا:</b>${fl}</div>` : '';
+  if (r.sheet) drawMarked(document.getElementById('rvSheet'), r.sheet, r, ks);
 }
 function keepImgs(r){ const o={}; (r.flags||[]).forEach((f,q)=>{ if(FLAGC[f]&&r.rowImgs&&r.rowImgs[q]) o[q]=r.rowImgs[q]; }); return o; }
 function legendHTML(){ return `<div class="leg"><span><i style="background:#2e7d32"></i>صحيح</span><span><i style="background:#c62828"></i>خطأ</span><span><i style="background:#9e9e9e"></i>غير مظلل</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[1]}</span>`).join('')}</div>`; }
@@ -591,8 +670,8 @@ function openFix(q){ const r=curRev; const f=r.flags[q], fc=FLAGC[f]||['#666','�
 function fixSet(q,k){ curRev.ans[q]=k; curRev.flags[q]=''; document.getElementById('fixM').style.display='none'; drawReview(); }
 function setAns(q,k){ curRev.ans[q] = curRev.ans[q]===k ? -1 : k; if(curRev.flags) curRev.flags[q]=''; drawReview(); }
 function saveReview(){
-  const r=curRev; const ev=document.getElementById('rvEss').value; const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r)};
-  rec.flag=rec.flags.some(Boolean);
+  const r=curRev; const ev=document.getElementById('rvEss').value; if(!r.t) r.t=Date.now(); const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r)};
+  rec.flag=rec.flags.some(Boolean); if (r.sheet) IDB.put(rec.t, r.sheet);
   if (editIdx>=0) cls().items[editIdx]=Object.assign(cls().items[editIdx],rec); else cls().items.push(rec);
   if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
   save(); closeReview();
@@ -611,11 +690,12 @@ function actClose(){ document.getElementById('actM').style.display='none'; }
 function actDo(kind){
   const i=ACT; actClose(); if(i<0) return;
   if(kind==='parent'){ printParents(i); return; }
+  if(kind==='sheet'){ openSheetView(i); return; }
   const x=cls().items[i], nm = x.sid ? '«'+x.sid+'»' : 'رقم '+ARD(i+1);
   if(kind==='edit') askBox('✏️', 'تعديل الورقة', `هل تريد تعديل ورقة الطالب ${esc(nm)}؟`, 'نعم، تعديل', '#2e7d32', ()=>{
     showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); });
   if(kind==='del') askBox('🗑️', 'حذف الورقة', `هل تريد حذف ورقة الطالب ${esc(nm)}؟<br><small style="color:#c62828">لا يمكن التراجع عن الحذف.</small>`, 'نعم، حذف', '#c62828', ()=>{
-    cls().items.splice(i,1); save(); renderAll(); });
+    const t=cls().items[i].t; cls().items.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); save(); renderAll(); });
 }
 let ASKCB=null;
 function askBox(ic, title, msg, okTxt, okCol, cb){
@@ -836,7 +916,7 @@ async function liveCapture(){
 }
 function liveSave(){
   const r=LIVE.cap; if(!r) return;
-  const ev=document.getElementById('lEss').value; cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:Date.now(), sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
+  const ev=document.getElementById('lEss').value; const t=Date.now(); if(r.sheet) IDB.put(t, r.sheet); cls().items.push({model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t, sid:document.getElementById('lSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r), flag:(r.flags||[]).some(f=>FLAGC[f])}); save(); LIVE.n++;
   liveResume(true);
 }
 function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById('lsheet').style.display='none'; showReview(r,-2); if(q!=null) openFix(q); }
@@ -844,14 +924,16 @@ function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById
 /* ================= backup ================= */
 async function backup(){
   const name='نسخة_المصحح_'+new Date().toLocaleDateString('en-CA')+'.json';
-  const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+  busy(true,'جارٍ تجهيز النسخة…'); const sheets=await IDB.all(); busy(false);
+  const blob=new Blob([JSON.stringify(Object.assign({},S,{sheets}))],{type:'application/json'});
   try { const f=new File([blob],name,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } } catch(e){ if(e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
 }
 function restore(inp){
   const f=inp.files[0]; inp.value=''; if(!f) return;
   const rd=new FileReader(); rd.onload=()=>{ try { const d=JSON.parse(rd.result); if(!d.classes) throw 0;
-      if(!confirm('سيتم استبدال البيانات الحالية بالنسخة: '+d.classes.length+' فصل. متابعة؟')) return; S=d; save(); renderAll(); alert('تمت الاستعادة'); }
+      if(!confirm('سيتم استبدال البيانات الحالية بالنسخة: '+d.classes.length+' فصل. متابعة؟')) return; const sh=d.sheets||{}; delete d.sheets; S=d; save(); renderAll();
+      Promise.all(Object.keys(sh).map(k=>IDB.put(k,sh[k]))).then(()=>alert('تمت الاستعادة')); }
     catch(e){ alert('الملف غير صالح'); } }; rd.readAsText(f);
 }
 
