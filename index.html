@@ -180,11 +180,14 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 #lguide .br { bottom:0; right:0; border-bottom-width:7px; border-right-width:7px; border-bottom-right-radius:14px; }
 #lguide .gh { position:absolute; left:0; right:0; bottom:-34px; text-align:center; color:#fff; font-size:15px; font-weight:bold; text-shadow:0 1px 3px #000; }
 #lguide.seen { --gc:#facc15; } #lguide.ok { --gc:#22c55e; } #lguide.ok i { border-width:0; } #lguide.ok i.tl{border-top-width:9px;border-left-width:9px} #lguide.ok i.tr{border-top-width:9px;border-right-width:9px} #lguide.ok i.bl{border-bottom-width:9px;border-left-width:9px} #lguide.ok i.br{border-bottom-width:9px;border-right-width:9px}
+
+#lsnap { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(22px + env(safe-area-inset-bottom)); width:74px; height:74px; border-radius:50%; border:5px solid #fff; background:#ffffff33; font-size:30px; box-shadow:0 2px 10px #0008; }
+#lsnap:active { background:#22c55e88; }
 </style>
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ١٩</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٠</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -267,6 +270,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
   <video id="lv" playsinline muted autoplay></video>
   <canvas id="lo"></canvas>
   <div id="lguide"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><div class="gh" id="lgh">ضع ورقة الطالب كاملة داخل الإطار</div></div>
+  <button id="lsnap" onclick="liveSnap()" aria-label="التقاط">📸</button>
   <div class="ltop"><button class="btn sm" onclick="liveStop()">✕ إغلاق</button><span id="lstat">وجّه الكاميرا إلى ورقة الطالب</span><span id="lcnt" class="lcnt"></span></div>
   <div class="lscore" id="lscore"></div>
   <div class="lsheet" id="lsheet">
@@ -882,7 +886,7 @@ async function liveStart(){
   document.getElementById('live').style.display='block'; LIVE.on=true; LIVE.n=0; liveResume(false);
 }
 // green corner guide: the sheet should fill this A4-shaped frame
-function layoutGuide(){ const g=document.getElementById('lguide'); if(!g) return; const W=innerWidth, H=innerHeight, top=78, bot=70;
+function layoutGuide(){ const g=document.getElementById('lguide'); if(!g) return; const W=innerWidth, H=innerHeight, top=78, bot=150;
   let gw=Math.min(W*0.9,(H-top-bot)/1.414), gh=gw*1.414; g.style.width=gw+'px'; g.style.height=gh+'px'; g.style.left=((W-gw)/2)+'px'; g.style.top=(top+((H-top-bot)-gh)/2)+'px'; }
 function guideState(st, msg){ const g=document.getElementById('lguide'); if(!g) return; g.className=st||''; if(msg!=null) document.getElementById('lgh').textContent=msg; }
 addEventListener('resize',()=>{ if(LIVE.on) layoutGuide(); });
@@ -925,10 +929,10 @@ function drawOverlay(r, frameW, frameH, final){
   }
 }
 async function liveTick(){
-  if (!LIVE.on || LIVE.cap) return;
-  const f=grabFrame(1280); if(!f){ LIVE.timer=setTimeout(liveTick,200); return; }
+  if (!LIVE.on || LIVE.cap || LIVE.busy) return;
+  const f=grabFrame(1600); if(!f){ LIVE.timer=setTimeout(liveTick,200); return; }
   let r=null; try { r=await analyze(f, undefined, {light:true}); } catch(e) { r=null; }
-  if (!LIVE.on || LIVE.cap) return;
+  if (!LIVE.on || LIVE.cap || LIVE.busy) return;
   const good = r && !r.fail && r.qrOk && r.fdFound>=4 && r.ans;
   if (LIVE.waitClear) { if (!good) { LIVE.waitClear=false; setStat('وجّه الكاميرا إلى ورقة الطالب'); guideState('','ضع ورقة الطالب التالية داخل الإطار'); } drawOverlay(null); LIVE.timer=setTimeout(liveTick,150); return; }
   if (good) {
@@ -936,17 +940,19 @@ async function liveTick(){
     const sc=r.ans.reduce((s,a,q)=>s+(OK(r,q,DATA.models[r.model])?1:0),0);
     const el=document.getElementById('lscore'); el.style.display='block'; el.innerHTML=`${ARD(sc)} / ١٦ <span class="dots" style="font-size:22px">${DOTS(r.model)}</span>`;
     const sig=r.model+':'+r.ans.join(','); LIVE.hist.push(sig); if(LIVE.hist.length>3) LIVE.hist.shift();
-    setStat('ثبّت الجوال…'); guideState(LIVE.hist.length>=2&&LIVE.hist[LIVE.hist.length-2]===sig?'ok':'seen','ثبّت الجوال…');
-    if (LIVE.hist.length===3 && LIVE.hist.every(h=>h===sig)) { await liveCapture(); return; }
+    setStat('ثبّت الجوال…'); guideState('seen','ثبّت الجوال…');
+    if (LIVE.hist.length>=2 && LIVE.hist.slice(-2).every(h=>h===sig)) { await liveCapture(); return; }
   } else {
     LIVE.hist=[]; drawOverlay(null); document.getElementById('lscore').style.display='none';
     setStat(r && r.qrOk ? 'قرّب الجوال حتى تظهر المربعات السوداء الأربعة' : 'وجّه الكاميرا إلى ورقة الطالب'); guideState(r&&r.qrOk?'seen':'', r&&r.qrOk?'المربعات السوداء الأربعة يجب أن تظهر كلها':'ضع ورقة الطالب كاملة داخل الإطار');
   }
   LIVE.timer=setTimeout(liveTick,60);
 }
-async function liveCapture(){
-  setStat('جارٍ الالتقاط…'); guideState('ok','تم ✓');
-  const f=grabFrame(2000); let r=null; try { r=await analyze(f); } catch(e){}
+async function liveSnap(){ if(!LIVE.on || LIVE.cap || LIVE.busy) return; LIVE.busy=true; clearTimeout(LIVE.timer); await new Promise(r=>setTimeout(r,60)); await liveCapture(true); LIVE.busy=false; }
+async function liveCapture(manual){
+  setStat('جارٍ الالتقاط…'); guideState('ok','جارٍ القراءة…');
+  const f=grabFrame(manual?2400:2000); let r=null; try { r=await analyze(f); } catch(e){}
+  if (manual && (!r || r.fail || !r.ans)) { LIVE.busy=false; guideState('', 'لم تُقرأ الورقة: يجب أن يظهر رمز QR والمربعات السوداء الأربعة'); setStat('أعد المحاولة'); LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,300); return; }
   if (!r || r.fail || !r.ans) { LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,100); return; }
   LIVE.cap=r; beep(); drawOverlay(r, f.width, f.height, true);
   const sc=r.ans.reduce((s,a,q)=>s+(OK(r,q,DATA.models[r.model])?1:0),0);
