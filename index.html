@@ -187,7 +187,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٠</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢١</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -341,7 +341,13 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
 if (!S || !S.classes) S = { classes:[{id:Date.now(), name:'الفصل ١', items:[]}], cur:0, sens:42 };
 { let tt=1; S.classes.forEach(c=>(c.items||[]).forEach(x=>{ if(!x.t) x.t=1000+(tt++); })); }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { alert('تعذّر الحفظ: مساحة التخزين ممتلئة. صدّر التقارير ثم احذف فصولًا قديمة.'); } }
+// light data in localStorage; photos (name, class, flagged rows) in IndexedDB so 160+ sheets fit
+const IMGK=new Set(['nameImg','clsImg','rowImgs','_imgSaved']);
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S,(k,v)=>IMGK.has(k)?undefined:v)); }
+  catch(e) { alert('تعذّر الحفظ: مساحة التخزين ممتلئة. احفظ نسخة احتياطية ثم احذف فصولًا قديمة.'); }
+  S.classes.forEach(c=>(c.items||[]).forEach(x=>{ if(!x._imgSaved && (x.nameImg||x.clsImg||(x.rowImgs&&Object.keys(x.rowImgs).length))){ x._imgSaved=true; IDB.put('img:'+x.t,{n:x.nameImg||'',c:x.clsImg||'',r:x.rowImgs||{}}); } }));
+}
 const cls = () => S.classes[S.cur] || S.classes[0];
 
 function renderTop(){
@@ -575,7 +581,7 @@ function warpDebug(img,W,H,Hm,ans,flags){
 /* ================= stored photos of the bubble table (IndexedDB) ================= */
 const IDB={ db:null,
   open(){ return this.db||(this.db=new Promise((res,rej)=>{ const q=indexedDB.open('fursan_sheets',1); q.onupgradeneeded=()=>q.result.createObjectStore('s'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); },
-  async tx(mode,fn){ try{ const db=await this.open(); return await new Promise(r=>{ const t=db.transaction('s',mode); const st=t.objectStore('s'); const out=fn(st); t.oncomplete=()=>r(out&&out.result!==undefined?out.result:true); t.onerror=()=>r(null); }); }catch(e){ return null; } },
+  async tx(mode,fn){ try{ const db=await this.open(); return await new Promise(r=>{ const t=db.transaction('s',mode); const st=t.objectStore('s'); const out=fn(st); t.oncomplete=()=>r(mode==='readonly'?(out?out.result:null):true); t.onerror=()=>r(null); }); }catch(e){ return null; } },
   put(k,v){ return this.tx('readwrite',st=>st.put(v,String(k))); },
   get(k){ return this.tx('readonly',st=>st.get(String(k))); },
   del(k){ return this.tx('readwrite',st=>st.delete(String(k))); },
@@ -691,7 +697,7 @@ function saveReview(){
   dupCheck(rec, editIdx>=0?editIdx:-1, rep=>{
     if (r.sheet) IDB.put(rec.t, r.sheet);
     const all=cls().items; let tgt=editIdx;
-    if (editIdx>=0) all[editIdx]=Object.assign(all[editIdx],rec); else all.push(rec);
+    if (editIdx>=0) { all[editIdx]=Object.assign(all[editIdx],rec); all[editIdx]._imgSaved=false; } else all.push(rec);
     if (rep>=0) dropItem(rep);
     if (editIdx===-2) { LIVE.n++; LIVE.justSaved=true; }
     save(); closeReview(); });
@@ -706,7 +712,7 @@ function dupCheck(rec, skipIdx, done){
   if (same>=0) { const o=all[same]; askBox('⚠️','ورقة مكررة',`هذه الورقة مطابقة تمامًا لورقة محفوظة${o.sid?' للطالب «'+esc(o.sid)+'»':' (رقم '+ARD(same+1)+')'}، وربما صوّرتها مرتين.`,'احفظها رغم ذلك','#c0661a',()=>done(-1),'لا تحفظ'); return; }
   done(-1);
 }
-function dropItem(i){ const all=cls().items; const t=all[i].t; all.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); }
+function dropItem(i){ const all=cls().items; const t=all[i].t; all.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) { IDB.del(t); IDB.del('img:'+t); } }
 function skipReview(){ closeReview(); }
 function closeReview(){ const wasT=curRev&&curRev.t; document.getElementById('rev').style.display='none'; curRev=null; renderAll(); const wasLive=editIdx===-2; if(editIdx===-1) nextInQueue(); editIdx=-1; if(wasLive){ liveResume(!!LIVE.justSaved); LIVE.justSaved=false; }
   if (FLAGRUN) { if(wasT) FLAGRUN.seen.add(wasT); setTimeout(nextFlag,150); } }
@@ -736,7 +742,7 @@ function actDo(kind){
   if(kind==='edit') askBox('✏️', 'تعديل الورقة', `هل تريد تعديل ورقة الطالب ${esc(nm)}؟`, 'نعم، تعديل', '#2e7d32', ()=>{
     showReview({model:x.model, ans:x.ans.slice(), flags:(x.flags||Array(16).fill('')).slice(), alt:(x.alt||[]).slice(), rowImgs:x.rowImgs||{}, nameImg:x.nameImg, clsImg:x.clsImg, msgs:[], sid:x.sid, essay:x.essay, t:x.t}, i); });
   if(kind==='del') askBox('🗑️', 'حذف الورقة', `هل تريد حذف ورقة الطالب ${esc(nm)}؟<br><small style="color:#c62828">لا يمكن التراجع عن الحذف.</small>`, 'نعم، حذف', '#c62828', ()=>{
-    const t=cls().items[i].t; cls().items.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) IDB.del(t); save(); renderAll(); });
+    dropItem(i); save(); renderAll(); });
 }
 let ASKCB=null;
 function askBox(ic, title, msg, okTxt, okCol, cb, noTxt){
@@ -973,7 +979,7 @@ function liveReview(q){ const r=LIVE.cap; if(!r) return; document.getElementById
 /* ================= backup ================= */
 async function backup(){
   const name='نسخة_المصحح_'+new Date().toLocaleDateString('en-CA')+'.json';
-  busy(true,'جارٍ تجهيز النسخة…'); const sheets=await IDB.all(); busy(false);
+  busy(true,'جارٍ تجهيز النسخة…'); const all=await IDB.all(); const sheets={}; Object.keys(all).forEach(k=>{ if(!k.startsWith('img:')) sheets[k]=all[k]; }); busy(false);
   const blob=new Blob([JSON.stringify(Object.assign({},S,{sheets}))],{type:'application/json'});
   try { const f=new File([blob],name,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; } } catch(e){ if(e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
@@ -1133,6 +1139,12 @@ function printCharts(){
 }
 
 renderAll();
+// move photos out of localStorage (older versions) and load them back from IndexedDB
+(async()=>{ let moved=false, loaded=false;
+  for (const c of S.classes) for (const x of (c.items||[])) {
+    if (x.nameImg || x.clsImg) { await IDB.put('img:'+x.t,{n:x.nameImg||'',c:x.clsImg||'',r:x.rowImgs||{}}); x._imgSaved=true; moved=true; }
+    else { const d=await IDB.get('img:'+x.t); if(d){ x.nameImg=d.n; x.clsImg=d.c; x.rowImgs=d.r||{}; x._imgSaved=true; loaded=true; } } }
+  if (moved) save(); if (moved||loaded) renderAll(); })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" async></script>
 </body>
