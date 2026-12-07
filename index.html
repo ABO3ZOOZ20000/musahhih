@@ -187,7 +187,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٣</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٤</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -427,28 +427,35 @@ function toGray(img){ const d=img.data, g=new Uint8Array(img.width*img.height); 
 function integral(g,W,H){ const I=new Uint32Array((W+1)*(H+1)); for(let y=1;y<=H;y++){ let rs=0; for(let x=1;x<=W;x++){ rs+=g[(y-1)*W+x-1]; I[y*(W+1)+x]=I[(y-1)*(W+1)+x]+rs; } } return I; }
 function boxMean(I,W,H,x0,y0,x1,y1){ x0=Math.max(0,x0|0); y0=Math.max(0,y0|0); x1=Math.min(W,x1|0); y1=Math.min(H,y1|0); const a=(x1-x0)*(y1-y0); if(a<=0) return 255; const W1=W+1; return (I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/a; }
 
-// find a solid dark square near predicted point (template: dark square inside a bright ring)
-function findSquare(g,I,W,H,pred,side,rad){
-  const h=side/2, o=side*1.05;
-  const x0=Math.max(o+1,pred[0]-rad), x1=Math.min(W-o-2,pred[0]+rad), y0=Math.max(o+1,pred[1]-rad), y1=Math.min(H-o-2,pred[1]+rad);
-  if (x1<=x0||y1<=y0) return null;
-  const W1=W+1, sum=(ax,ay,bx,by)=>{ ax|=0; ay|=0; bx|=0; by|=0; return I[by*W1+bx]-I[ay*W1+bx]-I[by*W1+ax]+I[ay*W1+ax]; };
-  const evalAt=(x,y)=>{ const si=sum(x-h,y-h,x+h,y+h), ai=((x+h|0)-(x-h|0))*((y+h|0)-(y-h|0));
-    const so=sum(x-o,y-o,x+o,y+o), ao=((x+o|0)-(x-o|0))*((y+o|0)-(y-o|0)); const inner=si/ai, ring=(so-si)/(ao-ai);
-    // each side of the ring must be bright (rejects paper edges, lines and dark background)
-    const sm=(ax,ay,bx,by)=>sum(ax,ay,bx,by)/Math.max(1,((bx|0)-(ax|0))*((by|0)-(ay|0)));
-    const sides=[sm(x-o,y-o,x+o,y-h), sm(x-o,y+h,x+o,y+o), sm(x-o,y-h,x-h,y+h), sm(x+h,y-h,x+o,y+h)];
-    const mn=Math.min(...sides); return {inner,ring,d:Math.min(ring,mn+20)-inner, mn}; };
-  let best=null; const step=Math.max(1,Math.round(side/8));
-  for(let y=y0;y<=y1;y+=step) for(let x=x0;x<=x1;x+=step){ const e=evalAt(x,y); if(e.inner>130||e.d<45||e.mn<e.inner+40) continue;
-    const dist=Math.hypot(x-pred[0],y-pred[1])/rad; const sc=e.d*(1-0.35*dist); if(!best||sc>best.sc) best={c:[x,y],sc,e}; }
-  if(!best) return null;
-  // refine to centroid of dark pixels inside the found box
-  let sx=0,sy=0,n=0; const thr=(best.e.inner+best.e.ring)/2, r=side*0.75;
-  for(let y=Math.round(best.c[1]-r);y<=best.c[1]+r;y++) for(let x=Math.round(best.c[0]-r);x<=best.c[0]+r;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(g[y*W+x]<thr){ sx+=x; sy+=y; n++; } }
-  if(n>side*side*0.4) best.c=[sx/n,sy/n];
-  return {c:best.c, sc:1/(best.sc+1), n};
+// find solid dark squares near a predicted point (template: dark square inside a bright ring).
+// returns up to k candidates; tries several sizes and rejects round blobs (filled bubbles).
+function findSquares(g,I,W,H,pred,side,rad,k){
+  k=k||1; const W1=W+1, sum=(ax,ay,bx,by)=>{ ax|=0; ay|=0; bx|=0; by|=0; return I[by*W1+bx]-I[ay*W1+bx]-I[by*W1+ax]+I[ay*W1+ax]; };
+  const sm=(ax,ay,bx,by)=>sum(ax,ay,bx,by)/Math.max(1,((bx|0)-(ax|0))*((by|0)-(ay|0)));
+  const all=[];
+  for (const f of [0.75,0.9,1.05,1.25]) { const sd=Math.max(4,side*f), h=sd/2, o=sd*1.05, q=Math.max(1,sd*0.22);
+    const x0=Math.max(o+1,pred[0]-rad), x1=Math.min(W-o-2,pred[0]+rad), y0=Math.max(o+1,pred[1]-rad), y1=Math.min(H-o-2,pred[1]+rad);
+    if (x1<=x0||y1<=y0) continue; const step=Math.max(1,Math.round(sd/8));
+    for(let y=y0;y<=y1;y+=step) for(let x=x0;x<=x1;x+=step){
+      const si=sum(x-h,y-h,x+h,y+h), ai=((x+h|0)-(x-h|0))*((y+h|0)-(y-h|0)); const inner=si/ai; if(inner>130) continue;
+      const so=sum(x-o,y-o,x+o,y+o), ao=((x+o|0)-(x-o|0))*((y+o|0)-(y-o|0)); const ring=(so-si)/(ao-ai);
+      const sides=[sm(x-o,y-o,x+o,y-h), sm(x-o,y+h,x+o,y+o), sm(x-o,y-h,x-h,y+h), sm(x+h,y-h,x+o,y+h)];
+      const mn=Math.min(...sides); const d=Math.min(ring,mn+20)-inner; if(d<45||mn<inner+40) continue;
+      // corners of a square are dark; corners of a filled circle are bright
+      const cm=(sm(x-h,y-h,x-h+q,y-h+q)+sm(x+h-q,y-h,x+h,y-h+q)+sm(x-h,y+h-q,x-h+q,y+h)+sm(x+h-q,y+h-q,x+h,y+h))/4;
+      const sq=(ring-cm)/Math.max(1,ring-inner); if (sq<0.5) continue;
+      const dist=Math.hypot(x-pred[0],y-pred[1])/rad; const sc=d*(0.4+0.6*Math.min(1,sq))*(1-0.6*dist);
+      all.push({c:[x,y],sc,e:{inner,ring},sd}); }
+  }
+  all.sort((a,b)=>b.sc-a.sc); const res=[];
+  for (const c of all){ if(res.some(r=>Math.hypot(r.c[0]-c.c[0],r.c[1]-c.c[1])<side*1.3)) continue; res.push(c); if(res.length>=k) break; }
+  return res.map(best=>{ // refine to centroid of dark pixels inside the found box
+    let sx=0,sy=0,n=0; const thr=(best.e.inner+best.e.ring)/2, r=best.sd*0.75;
+    for(let y=Math.round(best.c[1]-r);y<=best.c[1]+r;y++) for(let x=Math.round(best.c[0]-r);x<=best.c[0]+r;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(g[y*W+x]<thr){ sx+=x; sy+=y; n++; } }
+    if(n>best.sd*best.sd*0.4) best.c=[sx/n,sy/n];
+    return {c:best.c, sc:1/(best.sc+1), n, sd:best.sd}; });
 }
+function findSquare(g,I,W,H,pred,side,rad){ const r=findSquares(g,I,W,H,pred,side,rad,1); return r[0]||null; }
 
 function decodeQR(canvas, ctx, W, H){
   return new Promise(async resolve=>{
@@ -481,14 +488,19 @@ async function analyze(canvas, qrOverride, opt={}){
     for (const ord of orders){ // try corner orderings (libraries differ)
       const pts=ord.map(i=>qr.pts[i]);
       const A0=affine(QL,pts); if(!A0) continue;
-      const found=[]; let ok=0, err=0;
-      FL.forEach(f=>{ const p=ap(A0,f); const sc=Math.hypot(...ap(A0,[f[0]+fdSide,f[1]]).map((v,i)=>v-p[i]));
-        if (sc<3) { found.push(null); return; }
+      const C=FL.map(f=>{ const p=ap(A0,f); const sc=Math.hypot(...ap(A0,[f[0]+fdSide,f[1]]).map((v,i)=>v-p[i]));
+        if (sc<3) return {p,sc,c:[]};
         const rad=Math.max(sc*4, 0.24*Math.hypot(p[0]-qc[0],p[1]-qc[1]));
-        const r=(p[0]>-rad&&p[0]<W+rad&&p[1]>-rad&&p[1]<H+rad)?findSquare(g,I,W,H,p,sc,rad):null; found.push(r?r.c:null); if(r){ok++; err+=r.sc;} });
-      // geometric consistency: homography through QR + found points must fit well
-      if (ok>=3) { const src=[...QL], dst=[...pts]; found.forEach((c,i)=>{ if(c){src.push(FL[i]); dst.push(c);} }); const Ht=homography(src,dst);
-        if (Ht) { let e=0; for(let i=4;i<src.length;i++){ const q=ap(Ht,src[i]); e+=Math.hypot(q[0]-dst[i][0],q[1]-dst[i][1]); } err+=e/ (src.length-4) / 10; } }
+        return {p,sc,c:(p[0]>-rad&&p[0]<W+rad&&p[1]>-rad&&p[1]<H+rad)?findSquares(g,I,W,H,p,sc,rad,3):[]}; });
+      // choose the combination of candidates that fits one plane with the QR code best
+      let found=[null,null,null,null], ok=0, err=1e9;
+      const pick=(i,cur)=>{ if(i===4){ const n=cur.filter(Boolean).length; if(n<ok||n<2) return;
+          const src=[...QL], dst=[...pts]; cur.forEach((c,j)=>{ if(c){src.push(FL[j]); dst.push(c.c);} }); const Ht=homography(src,dst); if(!Ht) return;
+          let e=0, mx=0; for(let j=0;j<src.length;j++){ const q=ap(Ht,src[j]); const d=Math.hypot(q[0]-dst[j][0],q[1]-dst[j][1]); e+=d; if(j>=4) mx=Math.max(mx,d); }
+          const scl=C[0].sc||10; if (mx>scl*0.9) return; e=e/src.length/scl + cur.reduce((a,c)=>a+(c?c.sc:0),0);
+          if (n>ok || e<err) { ok=n; err=e; found=cur.map(c=>c?c.c:null); } return; }
+        pick(i+1,[...cur,null]); C[i].c.forEach(c=>pick(i+1,[...cur,c])); };
+      pick(0,[]);
       const cand={pts,found,ok,err}; if(!best||ok>best.ok||(ok===best.ok&&err<best.err)) best=cand;
     }
     if (best) { let src=[...QL], dst=[...best.pts]; best.found.forEach((c,i)=>{ if(c){src.push(FL[i]); dst.push(c);} }); fdFound=best.ok; Hm=homography(src,dst);
@@ -886,7 +898,7 @@ const LIVE={on:false, stream:null, busy:false, hist:[], cap:null, waitClear:fals
 async function liveStart(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('الكاميرا المباشرة غير متاحة هنا. افتح التطبيق من رابط يبدأ بـ https في Safari أو Chrome، أو استعمل زر «صورة».'); return; }
   try {
-    LIVE.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    LIVE.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false});
   } catch(e) { alert('تعذّر فتح الكاميرا: '+(e.name==='NotAllowedError'?'لم يُسمح بالوصول إلى الكاميرا.':e.message)+'\nملاحظة: الكاميرا المباشرة تحتاج فتح التطبيق من رابط https.'); return; }
   try { LIVE.audio = LIVE.audio || new (window.AudioContext||window.webkitAudioContext)(); } catch(e){}
   const v=document.getElementById('lv'); v.srcObject=LIVE.stream; await v.play().catch(()=>{}); setTimeout(layoutGuide,50); guideState('','ضع ورقة الطالب كاملة داخل الإطار');
@@ -946,15 +958,37 @@ function quadOK(r, W, H){ if(!r||!r.H) return false; const [tl,tr,bl,br]=quadOf(
   return true; }
 function frameDark(f){ const c=f.getContext('2d'); const d=c.getImageData(f.width/4,f.height/4,f.width/2,f.height/2).data; let s=0,n=0; for(let i=0;i<d.length;i+=64){ s+=d[i]+d[i+1]+d[i+2]; n+=3; } return s/n<45; }
 function ensureVideo(){ const v=document.getElementById('lv'); if(!v) return; const tr=LIVE.stream&&LIVE.stream.getVideoTracks()[0];
-  if (tr && tr.readyState==='ended') { LIVE.stream.getTracks().forEach(t=>t.stop()); navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(st=>{ LIVE.stream=st; v.srcObject=st; v.play().catch(()=>{}); }).catch(()=>{}); return; }
+  if (tr && tr.readyState==='ended') { LIVE.stream.getTracks().forEach(t=>t.stop()); navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false}).then(st=>{ LIVE.stream=st; v.srcObject=st; v.play().catch(()=>{}); }).catch(()=>{}); return; }
   if (v.paused || v.readyState<2) v.play().catch(()=>{}); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && LIVE.on) ensureVideo(); });
+// QR at full camera resolution: the code is small when the whole sheet is in view
+async function qrOnce(c){
+  try { if ('BarcodeDetector' in window) { const bd=LIVE.bd||(LIVE.bd=new BarcodeDetector({formats:['qr_code']})); const r=await bd.detect(c); const q=r.find(x=>/M[1-4]$/.test(x.rawValue)); if(q) return {data:q.rawValue, pts:q.cornerPoints.map(p=>[p.x,p.y])}; } } catch(e){}
+  if (!window.jsQR) return null; const x=c.getContext('2d',{willReadFrequently:true}); const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});
+  if (r && /M[1-4]$/.test(r.data)) { const L=r.location; return {data:r.data, pts:[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner].map(p=>[p.x,p.y])}; }
+  return null; }
+function vidCrop(v,sx,sy,sw,sh,maxd){ const k=Math.min(1,maxd/Math.max(sw,sh)); const c=document.createElement('canvas'); c.width=Math.round(sw*k); c.height=Math.round(sh*k);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height); return {c,k}; }
+async function liveQR(f){
+  const v=document.getElementById('lv'); const vw=v.videoWidth, vh=v.videoHeight; if(!vw) return null;
+  const tryReg=async(sx,sy,sw,sh,maxd)=>{ sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(vw-sx,sw); sh=Math.min(vh-sy,sh); if(sw<40||sh<40) return null;
+    const {c,k}=vidCrop(v,sx,sy,sw,sh,maxd); const q=await qrOnce(c); if(!q) return null;
+    const pv=q.pts.map(p=>[sx+p[0]/k, sy+p[1]/k]); const cx=pv.reduce((a,p)=>a+p[0],0)/4, cy=pv.reduce((a,p)=>a+p[1],0)/4, sz=Math.hypot(pv[0][0]-pv[2][0],pv[0][1]-pv[2][1]);
+    LIVE.qrHint={x:cx,y:cy,s:sz,miss:0}; return {data:q.data, pts:pv.map(p=>[p[0]*f._s,p[1]*f._s])}; };
+  let q=null; const h=LIVE.qrHint;
+  if (h) { const R=Math.max(h.s*2.2,220); q=await tryReg(h.x-R,h.y-R,2*R,2*R,1000); if(!q && ++h.miss>4) LIVE.qrHint=null; if(q) return q; }
+  q=await tryReg(0,0,vw,vh,2400); if(q) return q;
+  // slide over overlapping tiles at full resolution, one tile per frame
+  if (Math.max(vw,vh)>2400) { const T=[]; const tw=Math.ceil(vw/2*1.25), th=Math.ceil(vh/3*1.35);
+    for(let j=0;j<3;j++) for(let i=0;i<2;i++) T.push([i*(vw-tw), j*(vh-th)/2]);
+    const t=T[(LIVE.tile=(LIVE.tile||0)+1)%T.length]; q=await tryReg(t[0],t[1],tw,th,1600); }
+  return q; }
 async function liveTick(){
   if (!LIVE.on || LIVE.cap || LIVE.busy) return;
   ensureVideo();
   const f=grabFrame(1600); if(!f){ LIVE.timer=setTimeout(liveTick,200); return; }
   if (frameDark(f)) { LIVE.hist=[]; LIVE.lastQ=null; drawOverlay(null); document.getElementById('lscore').style.display='none'; setStat('الصورة مظلمة — وجّه الكاميرا إلى الورقة'); guideState('','ضع ورقة الطالب كاملة داخل الإطار'); LIVE.timer=setTimeout(liveTick,200); return; }
-  let r=null; try { r=await analyze(f, undefined, {light:true}); } catch(e) { r=null; }
+  let r=null; try { const q=await liveQR(f); r=await analyze(f, q, {light:true}); } catch(e) { r=null; }
   if (!LIVE.on || LIVE.cap || LIVE.busy) return;
   let good = r && !r.fail && r.qrOk && r.fdFound>=4 && r.ans && quadOK(r,f.width,f.height);
   // the sheet must be still: corners may move only a little between two readings
@@ -971,14 +1005,14 @@ async function liveTick(){
     if (LIVE.hist.length>=2 && LIVE.hist.slice(-2).every(h=>h===sig)) { await liveCapture(); return; }
   } else {
     LIVE.hist=[]; drawOverlay(null); document.getElementById('lscore').style.display='none';
-    setStat(r && r.qrOk ? 'قرّب الجوال حتى تظهر المربعات السوداء الأربعة' : 'وجّه الكاميرا إلى ورقة الطالب'); guideState(r&&r.qrOk?'seen':'', r&&r.qrOk?'المربعات السوداء الأربعة يجب أن تظهر كلها':'ضع ورقة الطالب كاملة داخل الإطار');
+    setStat(r && r.qrOk ? 'قرّب الجوال حتى تظهر المربعات السوداء الأربعة' : 'وجّه الكاميرا إلى ورقة الطالب'); LIVE.nq=(r&&r.qrOk)?0:(LIVE.nq||0)+1; guideState(r&&r.qrOk?'seen':'', r&&r.qrOk?'المربعات السوداء الأربعة يجب أن تظهر كلها':(LIVE.nq>12?'لم يُقرأ رمز QR بعد: قرّب الجوال قليلًا وثبّته':'ضع ورقة الطالب كاملة داخل الإطار'));
   }
   LIVE.timer=setTimeout(liveTick,60);
 }
 async function liveSnap(){ if(!LIVE.on || LIVE.cap || LIVE.busy) return; LIVE.busy=true; clearTimeout(LIVE.timer); await new Promise(r=>setTimeout(r,60)); await liveCapture(true); LIVE.busy=false; }
 async function liveCapture(manual){
   setStat('جارٍ الالتقاط…'); guideState('ok','جارٍ القراءة…');
-  const f=grabFrame(manual?2400:2000); let r=null; try { r=await analyze(f); } catch(e){}
+  const f=grabFrame(manual?2400:2000); let r=null; try { const q=await liveQR(f); r=await analyze(f, q||undefined); } catch(e){}
   if (manual && (!r || r.fail || !r.ans)) { LIVE.busy=false; guideState('', 'لم تُقرأ الورقة: يجب أن يظهر رمز QR والمربعات السوداء الأربعة'); setStat('أعد المحاولة'); LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,300); return; }
   if (!r || r.fail || !r.ans || r.fdFound<4 || !quadOK(r,f.width,f.height)) { if(manual){ guideState('', 'لم تُقرأ الورقة جيدًا: ثبّت الجوال فوق الورقة مباشرة'); setStat('أعد المحاولة'); } LIVE.hist=[]; LIVE.lastQ=null; LIVE.timer=setTimeout(liveTick,manual?300:100); return; }
   LIVE.cap=r; beep(); drawOverlay(r, f.width, f.height, true);
