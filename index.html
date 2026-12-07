@@ -187,7 +187,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٢</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٣</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -935,12 +935,32 @@ function drawOverlay(r, frameW, frameH, final){
     if (a!==k && k>=0) { const p=M(LY.bb[q*4+k]); x.lineWidth=2; x.setLineDash([4,3]); x.strokeStyle='#22c55e'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.stroke(); x.setLineDash([]); }
   }
 }
+// reject impossible geometry (sheet moving, tilted too much, or a false match)
+function quadOf(r){ return LY.fd.map(p=>ap(r.H,p)); }
+function quadOK(r, W, H){ if(!r||!r.H) return false; const [tl,tr,bl,br]=quadOf(r);
+  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]); const top=d(tl,tr), bot=d(bl,br), lef=d(tl,bl), rig=d(tr,br);
+  if (Math.min(top,bot)/Math.max(top,bot)<0.72 || Math.min(lef,rig)/Math.max(lef,rig)<0.72) return false;
+  const eW=d(LY.fd[0],LY.fd[1]), eH=d(LY.fd[0],LY.fd[2]); const ar=((top+bot)/(lef+rig))/(eW/eH); if (ar<0.7||ar>1.43) return false;
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]); const s=[cr(tl,tr,br),cr(tr,br,bl),cr(br,bl,tl),cr(bl,tl,tr)]; if(!(s.every(v=>v>0)||s.every(v=>v<0))) return false;
+  if ((top+bot)/2 < Math.min(W,H)*0.18) return false;
+  return true; }
+function frameDark(f){ const c=f.getContext('2d'); const d=c.getImageData(f.width/4,f.height/4,f.width/2,f.height/2).data; let s=0,n=0; for(let i=0;i<d.length;i+=64){ s+=d[i]+d[i+1]+d[i+2]; n+=3; } return s/n<45; }
+function ensureVideo(){ const v=document.getElementById('lv'); if(!v) return; const tr=LIVE.stream&&LIVE.stream.getVideoTracks()[0];
+  if (tr && tr.readyState==='ended') { LIVE.stream.getTracks().forEach(t=>t.stop()); navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(st=>{ LIVE.stream=st; v.srcObject=st; v.play().catch(()=>{}); }).catch(()=>{}); return; }
+  if (v.paused || v.readyState<2) v.play().catch(()=>{}); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && LIVE.on) ensureVideo(); });
 async function liveTick(){
   if (!LIVE.on || LIVE.cap || LIVE.busy) return;
+  ensureVideo();
   const f=grabFrame(1600); if(!f){ LIVE.timer=setTimeout(liveTick,200); return; }
+  if (frameDark(f)) { LIVE.hist=[]; LIVE.lastQ=null; drawOverlay(null); document.getElementById('lscore').style.display='none'; setStat('الصورة مظلمة — وجّه الكاميرا إلى الورقة'); guideState('','ضع ورقة الطالب كاملة داخل الإطار'); LIVE.timer=setTimeout(liveTick,200); return; }
   let r=null; try { r=await analyze(f, undefined, {light:true}); } catch(e) { r=null; }
   if (!LIVE.on || LIVE.cap || LIVE.busy) return;
-  const good = r && !r.fail && r.qrOk && r.fdFound>=4 && r.ans;
+  let good = r && !r.fail && r.qrOk && r.fdFound>=4 && r.ans && quadOK(r,f.width,f.height);
+  // the sheet must be still: corners may move only a little between two readings
+  if (good) { const q=quadOf(r).map(p=>[p[0]/f.width,p[1]/f.height]); const prev=LIVE.lastQ; LIVE.lastQ=q;
+    if (prev && Math.max(...q.map((p,i)=>Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1])))>0.02) LIVE.hist=[]; }
+  else LIVE.lastQ=null;
   if (LIVE.waitClear) { if (!good) { LIVE.waitClear=false; setStat('وجّه الكاميرا إلى ورقة الطالب'); guideState('','ضع ورقة الطالب التالية داخل الإطار'); } drawOverlay(null); LIVE.timer=setTimeout(liveTick,150); return; }
   if (good) {
     drawOverlay(r, f.width, f.height, false);
@@ -960,7 +980,7 @@ async function liveCapture(manual){
   setStat('جارٍ الالتقاط…'); guideState('ok','جارٍ القراءة…');
   const f=grabFrame(manual?2400:2000); let r=null; try { r=await analyze(f); } catch(e){}
   if (manual && (!r || r.fail || !r.ans)) { LIVE.busy=false; guideState('', 'لم تُقرأ الورقة: يجب أن يظهر رمز QR والمربعات السوداء الأربعة'); setStat('أعد المحاولة'); LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,300); return; }
-  if (!r || r.fail || !r.ans) { LIVE.hist=[]; LIVE.timer=setTimeout(liveTick,100); return; }
+  if (!r || r.fail || !r.ans || r.fdFound<4 || !quadOK(r,f.width,f.height)) { if(manual){ guideState('', 'لم تُقرأ الورقة جيدًا: ثبّت الجوال فوق الورقة مباشرة'); setStat('أعد المحاولة'); } LIVE.hist=[]; LIVE.lastQ=null; LIVE.timer=setTimeout(liveTick,manual?300:100); return; }
   LIVE.cap=r; beep(); drawOverlay(r, f.width, f.height, true);
   const sc=r.ans.reduce((s,a,q)=>s+(OK(r,q,DATA.models[r.model])?1:0),0);
   document.getElementById('lname').src=r.nameImg; document.getElementById('lmodel').textContent=DOTS(r.model); document.getElementById('lres').textContent=ARD(sc);
