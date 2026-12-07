@@ -187,7 +187,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢١</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٢</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -367,7 +367,8 @@ function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;'
 function essOpts(sel,v){ sel.innerHTML='<option value="">—</option>'+[0,0.5,1,1.5,2,2.5,3,3.5,4].map(x=>`<option value="${x}" ${v===x?'selected':''}>${ARD(x)}</option>`).join(''); }
 function sidOpts(sel,v){ const r=cls().roster||[]; const used=new Set(cls().items.map(x=>x.sid).filter(Boolean)); sel.innerHTML='<option value="">'+(r.length?'— اختر اسم الطالب —':'— أضف أسماء الفصل لتظهر هنا —')+'</option>'+r.map(n=>`<option ${n===v?'selected':''} value="${esc(n)}">${used.has(n)&&n!==v?'✓ ':''}${esc(n)}</option>`).join(''); }
 function total(it){ return it.essay==null||it.essay===''?null:score(it)+(+it.essay); }
-const isMulti=(x,q)=>((x.flags||[])[q]==='multi');           // double shading counts as wrong until the teacher picks one answer
+const MUL=f=>f==='multi'||f==='multiX';  // multiX = double shading confirmed by the teacher (still wrong, no triangle)
+const isMulti=(x,q)=>MUL((x.flags||[])[q]);           // double shading counts as wrong until the teacher picks one answer
 const OK=(x,q,ks)=>!isMulti(x,q) && x.ans[q]===ks[q].k;
 function score(it){ const ks = DATA.models[it.model]; return it.ans.reduce((a,v,i)=>a+(OK(it,i,ks)?1:0),0); }
 function renderList(){
@@ -596,11 +597,11 @@ function markSheet(cx, r, ks){
   const ring=(p,col,w,fill,dash)=>{ cx.save(); cx.lineWidth=w; cx.strokeStyle=col; if(dash) cx.setLineDash(dash); cx.beginPath(); cx.arc(p[0],p[1],R,0,7); if(fill){ cx.fillStyle=fill; cx.fill(); } cx.stroke(); cx.restore(); };
   for(let q=0;q<16;q++){
     const P=j=>{ const p=LY.bb[q*4+j]; return [(p[0]-SH.X)*s,(p[1]-SH.Y)*s]; };
-    const a=r.ans[q], f=(r.flags||[])[q], b2=f==='multi'?(r.alt||[])[q]:-1, k=ks[q].k, ok=OK(r,q,ks);
+    const a=r.ans[q], f=(r.flags||[])[q], b2=MUL(f)?(r.alt||[])[q]:-1, k=ks[q].k, ok=OK(r,q,ks);
     const pitch=P(0)[0]-P(1)[0], y=P(0)[1], x0=P(3)[0]-R*1.05, x1=P(0)[0]+pitch*1.45, hh=R*1.08;
     cx.save(); cx.fillStyle = ok?'rgba(30,158,62,0.16)':(a<0&&b2<0?'rgba(120,120,120,0.16)':'rgba(224,36,36,0.15)'); cx.beginPath(); cx.roundRect?cx.roundRect(x0,y-hh,x1-x0,hh*2,hh*0.5):cx.rect(x0,y-hh,x1-x0,hh*2); cx.fill(); cx.restore();
     const fc=FLAGC[f]; if(fc && f!=='multi'){ cx.save(); cx.fillStyle=fc[0]; const t=R*0.55, xt=x0+t*0.2; cx.beginPath(); cx.moveTo(xt,y-t); cx.lineTo(xt+t,y+t*0.8); cx.lineTo(xt-t,y+t*0.8); cx.closePath(); cx.fill(); cx.restore(); }
-    if (f==='multi') { [a,b2].forEach(j=>{ if(j>=0) ring(P(j),'#f47230',5,'#f4723033'); }); }
+    if (MUL(f)) { [a,b2].forEach(j=>{ if(j>=0) ring(P(j),'#f47230',5,'#f4723033'); }); }
     else if (a>=0) ring(P(a), ok?'#1e9e3e':'#e02424', 5, ok?'#1e9e3e2a':'#e024242a');
     if (!ok && k>=0) ring(P(k),'#1e9e3e',3.5,null,[7,5]);
   }
@@ -673,7 +674,7 @@ function showReview(r, idx){
 function drawReview(){
   const r=curRev; const ks=DATA.models[r.model];
   document.getElementById('rvModel').innerHTML=[0,1,2,3].map(m=>`<button class="${m===r.model?'on':''}" onclick="curRev.model=${m};drawReview()">${DOTS(m)}</button>`).join('');
-  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=OK(r,q,ks); const f=r.flags&&r.flags[q]; const fc=FLAGC[f]; const b2=f==='multi'?(r.alt||[])[q]:-1;
+  document.getElementById('rvAns').innerHTML=r.ans.map((a,q)=>{ const ok=OK(r,q,ks); const f=r.flags&&r.flags[q]; const fc=FLAGC[f]; const b2=MUL(f)?(r.alt||[])[q]:-1;
     return `<div class="q ${a<0?'none':(ok?'ok':'bad')}"><span class="qn">${ARD(q+1)}</span>${[0,1,2,3].map(k=>`<button class="${a===k||b2===k?'on':''}" onclick="setAns(${q},${k})">${AL[k]}</button>`).join('')}<span class="key">${a<0&&b2<0?'—':(ok?'✓':AL[ks[q].k])}</span>${fc?`<span class="chip" style="color:${fc[0]};border-color:${fc[0]}" onclick="openFix(${q})">▲ ${fc[2]}</span>`:''}</div>`; }).join('');
   document.getElementById('rvLeg').innerHTML=legendHTML();
   document.getElementById('rvScore').textContent=ARD(r.ans.reduce((s,a,q)=>s+(OK(r,q,ks)?1:0),0));
@@ -692,8 +693,8 @@ function openFix(q){ const r=curRev; const f=r.flags[q], fc=FLAGC[f]||['#666','�
 function fixSet(q,k){ curRev.ans[q]=k; curRev.flags[q]=''; document.getElementById('fixM').style.display='none'; drawReview(); }
 function setAns(q,k){ curRev.ans[q] = curRev.ans[q]===k ? -1 : k; if(curRev.flags) curRev.flags[q]=''; drawReview(); }
 function saveReview(){
-  const r=curRev; const ev=document.getElementById('rvEss').value; if(!r.t) r.t=Date.now(); const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>FLAGC[f]?f:''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r)};
-  rec.flag=rec.flags.some(Boolean);
+  const r=curRev; const ev=document.getElementById('rvEss').value; if(!r.t) r.t=Date.now(); const rec={model:r.model, ans:r.ans.slice(), nameImg:r.nameImg||'', clsImg:r.clsImg||'', flag:false, t:r.t||Date.now(), sid:document.getElementById('rvSid').value||'', essay:ev===''?null:+ev, flags:(r.flags||[]).map(f=>MUL(f)?'multiX':''), alt:(r.alt||[]).slice(), rowImgs:keepImgs(r)};
+  rec.flag=false;
   dupCheck(rec, editIdx>=0?editIdx:-1, rep=>{
     if (r.sheet) IDB.put(rec.t, r.sheet);
     const all=cls().items; let tgt=editIdx;
@@ -821,8 +822,8 @@ function printKashf(){
   const srt=S.sort||'scan'; const ord=[...it]; if(srt==='name') ord.sort((a,b)=>(a.sid||'ي').localeCompare(b.sid||'ي','ar')); else if(srt==='score') ord.sort((a,b)=>(total(b)??score(b))-(total(a)??score(a))); else if(srt==='model') ord.sort((a,b)=>a.model-b.model);
   const rows=ord.map((x,i)=>{ const ks=DATA.models[x.model]; return `<tr><td>${ARD(i+1)}</td><td class="nm">${x.sid?`<b style="font-size:12.5pt">${esc(x.sid)}</b>`:`<img src="${x.nameImg}">`}</td><td class="nm"><img src="${x.clsImg}"></td><td class="dots">${DOTS(x.model)}</td>`+
     x.ans.map((a,q)=>{ const fc=FLAGC[(x.flags||[])[q]]; const tr=fc?`<b class="ktri" style="color:${fc[0]}">▲</b>`:''; const f=(x.flags||[])[q], b=(x.alt||[])[q];
-      if(f==='multi' && b>=0 && a>=0){ const L2=[a,b].sort((u,v)=>u-v).map(k=>`<span class="${k===ks[q].k?'kg':'kr'}">${AL[k]}</span>`).join('<span class="kp">+</span>'); return `<td class="w">${L2}${tr}</td>`; }
-      if(f==='multi') return `<td class="w">${a>=0?AL[a]:''}${tr}</td>`;
+      if(MUL(f) && b>=0 && a>=0){ const L2=[a,b].sort((u,v)=>u-v).map(k=>`<span class="${k===ks[q].k?'kg':'kr'}">${AL[k]}</span>`).join('<span class="kp">+</span>'); return `<td class="w">${L2}${tr}</td>`; }
+      if(MUL(f)) return `<td class="w">${a>=0?AL[a]:''}${tr}</td>`;
       return a<0?`<td class="gr">–${tr}</td>`:(a===ks[q].k?`<td class="ok">✓${tr}</td>`:`<td class="w">${AL[a]}${tr}</td>`); }).join('')+`<td class="sc">${ARD(score(x))}</td><td>${x.essay!=null&&x.essay!==''?ARD(x.essay):''}</td><td class="${total(x)!=null?'sc':''}">${total(x)!=null?ARD(total(x)):''}</td></tr>`; });
   const lg=`<div class="klg"><span><i style="background:#2e7d32"></i>✓ إجابة صحيحة</span><span><i style="background:#f8d0d0;border:1px solid #c62828"></i>الحرف الأحمر: ما ظلّله الطالب خطأً</span><span><i style="background:#e6e6e6;border:1px solid #888"></i>– بلا إجابة</span>${Object.values(FLAGC).map(c=>`<span><b style="color:${c[0]}">▲</b>${c[2]}</span>`).join('')}<span style="font-weight:normal">(المثلث: تنبيه من التطبيق لم يُراجَع بعد)</span></div>`;
   const per=17, chunks=[]; for(let i=0;i<rows.length;i+=per) chunks.push(rows.slice(i,i+per));
@@ -926,7 +927,7 @@ function drawOverlay(r, frameW, frameH, final){
   x.lineWidth=4; x.strokeStyle= final?'#22c55e':'#facc15'; x.beginPath(); box.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.stroke();
   if (!r.ans) return;
   const ks=DATA.models[r.model==null?0:r.model];
-  for (let q=0;q<16;q++){ const a=r.ans[q]; const k=(r.flags&&r.flags[q]==='multi')?-9:ks[q].k;
+  for (let q=0;q<16;q++){ const a=r.ans[q]; const k=(r.flags&&MUL(r.flags[q]))?-9:ks[q].k;
     const c0=M(LY.bb[q*4]), c1=M(LY.bb[q*4+1]); const rr=Math.max(4,Math.hypot(c0[0]-c1[0],c0[1]-c1[1])*0.45);
     if (a>=0) { const p=M(LY.bb[q*4+a]); x.lineWidth=3.5; x.strokeStyle=a===k?'#22c55e':'#ef4444'; x.fillStyle=a===k?'#22c55e44':'#ef444444'; x.beginPath(); x.arc(p[0],p[1],rr,0,7); x.fill(); x.stroke(); }
     const fc=FLAGC[r.flags&&r.flags[q]]; if(fc){ const p0=M(LY.bb[q*4]); const t=M([LY.bb[q*4][0]+LY.bbr*2.7,LY.bb[q*4][1]]); const s2=rr*0.9; x.fillStyle=fc[0]; x.beginPath(); x.moveTo(t[0],t[1]-s2); x.lineTo(t[0]+s2,t[1]+s2*0.8); x.lineTo(t[0]-s2,t[1]+s2*0.8); x.closePath(); x.fill(); }
@@ -1057,8 +1058,8 @@ function parentHalf(x, classMean){
   const name = x.sid ? `<b>${esc(x.sid)}</b>` : `<img src="${x.nameImg}" style="height:7mm;vertical-align:middle">`;
   const bar=(v,c,lab)=>`<div class="cmp"><span class="cl">${lab}</span><span class="ct"><i style="width:${(v*100).toFixed(1)}%;background:${c}"></i></span><b>${ARD(Math.round(v*100))}٪</b></div>`;
   const strip=`<table class="pq"><tr><th>س</th>${ks.map((_,q)=>`<th>${ARD(q+1)}</th>`).join('')}</tr><tr><th>إجابته</th>${x.ans.map((a,q)=>{ const f=(x.flags||[])[q], b=(x.alt||[])[q];
-      if(f==='multi'&&b>=0&&a>=0) return `<td class="w">${AL[Math.min(a,b)]}+${AL[Math.max(a,b)]}</td>`;
-      if(f==='multi') return `<td class="w">${a>=0?AL[a]:'–'}</td>`;
+      if(MUL(f)&&b>=0&&a>=0) return `<td class="w">${AL[Math.min(a,b)]}+${AL[Math.max(a,b)]}</td>`;
+      if(MUL(f)) return `<td class="w">${a>=0?AL[a]:'–'}</td>`;
       return a<0?'<td class="gr">–</td>':(a===ks[q].k?'<td class="ok">✓</td>':`<td class="w">${AL[a]}</td>`); }).join('')}</tr>
     <tr><th>الصحيح</th>${ks.map((K,q)=>`<td class="kk">${OK(x,q,ks)?'':AL[K.k]}</td>`).join('')}</tr></table>`;
   return `<div class="half">
