@@ -189,7 +189,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٨</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٩</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -531,6 +531,7 @@ async function analyze(canvas, qrOverride, opt={}){
   if (!Hm) { out.fail=true; out.msgs.push(['err','تعذّر تحديد مكان جدول التظليل. أعد التصوير بحيث تظهر الورقة كاملة.']); return out; }
   if (fdFound<4 && qr) { out.flag=true; out.msgs.push(['warn','لم تظهر كل المربعات السوداء حول جدول التظليل؛ القراءة تقريبية، راجعها.']); }
   out.H=Hm; out.fdFound=fdFound; out.qrOk=!!qr;
+  if (!opt.light && !quadOK(out,W,H)) { out.flag=true; out.msgs.push(['err','شكل جدول التظليل في الصورة غير منتظم؛ قد تكون القراءة خاطئة. أعد التصوير من فوق الورقة مباشرة.']); }
 
   // bubbles
   const dark=[], ring=[]; const rad=LY.bbr*0.58;
@@ -635,7 +636,7 @@ function enhanceCanvas(cx,W,H){ const im=cx.getImageData(0,0,W,H), d=im.data, hi
   if (hi-lo<40) return; const k=255/(hi-lo), lut=new Uint8ClampedArray(256); for(let v=0;v<256;v++){ const t=Math.min(1,Math.max(0,(v-lo)*k/255)); lut[v]=255*Math.pow(t,1.25); }
   for(let i=0;i<d.length;i+=4){ d[i]=lut[d[i]]; d[i+1]=lut[d[i+1]]; d[i+2]=lut[d[i+2]]; } cx.putImageData(im,0,0); }
 function sheetTap(ev){ const r=curRev; if(!r||!r.sheet) return; const cv=ev.currentTarget, b=cv.getBoundingClientRect();
-  const u=(ev.clientX-b.left)*cv.width/b.width, v=(ev.clientY-b.top)*cv.height/b.height; const scv=cv.width/SH.w; const x=SH.X+u/scv, y=SH.Y+v/SH.sc;
+  const u=(ev.clientX-b.left)*cv.width/b.width, v=(ev.clientY-b.top)*cv.height/b.height; const scv=cv.width/SH.w; const x=SH.X+u/scv, y=SH.Y+v/scv;
   let best=null, bd=1e9; for(let q=0;q<16;q++) for(let k=0;k<4;k++){ const p=LY.bb[q*4+k]; const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; best=[q,k]; } }
   if (best && bd<LY.bbr*1.6) setAns(best[0],best[1]); }
 // a shareable picture: header with name and score above the marked sheet
