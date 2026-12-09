@@ -189,7 +189,7 @@ canvas.sheetc { width:100%; display:block; border-radius:10px; border:1px solid 
 </head>
 <body>
 <header>
-  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٢٩</small></h1>
+  <h1>المصحح الآلي <small style="font-size:12px;opacity:.7">إصدار ٣٠</small></h1>
   <p>اختبار الفترة الثانية ٢٦/٦/١٤٤٨هـ – رياضيات الأول المتوسط</p>
 </header>
 <main>
@@ -736,9 +736,14 @@ function dupCheck(rec, skipIdx, done){
   const all=cls().items;
   const sameSid = rec.sid ? all.findIndex((x,i)=>i!==skipIdx && x.sid===rec.sid) : -1;
   if (sameSid>=0) { askBox('⚠️','ورقة مكررة',`الطالب «${esc(rec.sid)}» له ورقة محفوظة في هذا الفصل (الدرجة ${ARD(score(all[sameSid]))} / ١٦).<br>هل تريد استبدالها بهذه الورقة؟`,'نعم، استبدل القديمة','#c0661a',()=>done(sameSid)); return; }
-  const answered=rec.ans.filter(a=>a>=0).length;
-  const same = answered>=4 ? all.findIndex((x,i)=>i!==skipIdx && x.model===rec.model && x.ans.join()===rec.ans.join()) : -1;
-  if (same>=0) { const o=all[same]; askBox('⚠️','ورقة مكررة',`هذه الورقة مطابقة تمامًا لورقة محفوظة${o.sid?' للطالب «'+esc(o.sid)+'»':' (رقم '+ARD(same+1)+')'}، وربما صوّرتها مرتين.`,'احفظها رغم ذلك','#c0661a',()=>done(-1),'لا تحفظ'); return; }
+  // same sheet scanned twice (also in another class): identical, or differing in one bubble only
+  const answered=rec.ans.filter(a=>a>=0).length; let hit=null;
+  if (answered>=4) for (const c of S.classes) (c.items||[]).forEach((x,i)=>{ if(hit||(c===cls()&&i===skipIdx)||x.model!==rec.model) return;
+    let diff=0; for(let q=0;q<16;q++) if(x.ans[q]!==rec.ans[q]) diff++;
+    if (diff===0 || (diff===1 && answered>=8)) hit={c,x,i,diff}; });
+  if (hit) { const o=hit.x, here=hit.c===cls();
+    const who=o.sid?'للطالب «'+esc(o.sid)+'»':'(رقم '+ARD(hit.i+1)+')';
+    askBox('⚠️','ورقة مكررة',`هذه الورقة ${hit.diff?'شبه مطابقة (تختلف في إجابة واحدة)':'مطابقة تمامًا'} لورقة محفوظة ${who}${here?'':' في فصل «'+esc(hit.c.name)+'»'}، وربما صوّرتها مرتين.`,'احفظها رغم ذلك','#c0661a',()=>done(-1),'لا تحفظ'); return; }
   done(-1);
 }
 function dropItem(i){ const all=cls().items; const t=all[i].t; all.splice(i,1); if(t && !S.classes.some(c=>c.items.some(y=>y.t===t))) { IDB.del(t); IDB.del('img:'+t); } }
